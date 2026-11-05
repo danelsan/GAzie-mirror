@@ -135,6 +135,12 @@ $url = basename($_SERVER['REQUEST_URI'], '?' . $_SERVER['QUERY_STRING']);
               <div class='form-group'>
                 <a onclick="restoreUserConfig();" style="cursor: pointer;">Ripristina default</a>
               </div>
+              <hr/>
+              <div>
+              <?php
+                echo '<a href="../root/global_search_manage.php"><i class="fa fa-cog"></i> Ricerca globale</a>';
+              ?>
+              </div>
             </form>
           </div><!-- /.tab-pane -->
         </div>

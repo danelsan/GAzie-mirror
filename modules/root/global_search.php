@@ -60,9 +60,9 @@ if ($valid && mb_strlen(str_replace(array('%', '*', '?'), '', $q)) >= 2) {
     $result = gaz_dbi_query($sql);
     if (gaz_dbi_num_rows($result) >= 1) {
       $row = gaz_dbi_fetch_array($result);
-      $notTransCode = true;
+      $notTransCode = false;
       $tc_link = $row['tc_link'];
-      error_log($tc_link);
+      //error_log($tc_link);
     }
   }
   if ($notTransCode){

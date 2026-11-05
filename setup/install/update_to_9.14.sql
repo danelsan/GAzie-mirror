@@ -9,6 +9,8 @@ UPDATE `gaz_menu_script` SET `trans_code`='ORDVEN' WHERE `link`='admin_broven.ph
 UPDATE `gaz_menu_script` SET `trans_code`='PREVEN' WHERE `link`='admin_broven.php?Insert&tipdoc=VPR';
 UPDATE `gaz_menu_script` SET `trans_code`='ORDACQ' WHERE `link`='admin_broacq.php?tipdoc=AOR';
 UPDATE `gaz_menu_script` SET `trans_code`='PREACQ' WHERE `link`='admin_broacq.php?tipdoc=APR';
+CREATE TABLE IF NOT EXISTS `gaz_api_token` ( `id` int NOT NULL AUTO_INCREMENT, `adminid` varchar(20) NOT NULL, `token_hash` char(64) NOT NULL, `created` datetime NOT NULL, `expires` datetime NOT NULL, `revoked` tinyint NOT NULL DEFAULT 0, `last_used` datetime DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `token_hash` (`token_hash`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+ALTER TABLE `gaz_api_token` ADD COLUMN `nome` varchar(60) NOT NULL DEFAULT '' AFTER `adminid`;
 -- START_WHILE ( questo e' un tag che serve per istruire install.php ad INIZIARE ad eseguire le query seguenti su tutte le aziende dell'installazione)
 SET @adminid_existsXXX = ( SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'gaz_XXXrigbro' AND COLUMN_NAME = 'adminid');
 SET @adminid_queryXXX = IF(@adminid_existsXXX = 0,  "ALTER TABLE `gaz_XXXrigbro` ADD COLUMN `adminid` VARCHAR(20) NOT NULL AFTER `status`","SELECT 1");

@@ -58,11 +58,11 @@ $quickList = gsQuickCodes('', 500, $quickExact);
 require("../../library/include/header.php");
 $script_transl = HeadMain();
 ?>
-<div class="box box-primary">
-  <div class="box-body">
+<div class="panel panel-info">
+  <div class="box-body text-center">
     <h4>Ricerca globale</h4>
     <p>Scegli in quali dati cercare con il campo "Cerca in GAzie" nella barra in alto (scorciatoia <b>Ctrl+K</b>).</p>
-    <table class="table table-striped table-bordered table-condensed" style="max-width: 640px;">
+    <table class="table Tmiddle table-striped table-bordered table-condensed" align="center">
       <thead>
         <tr><th></th><th>Cerca in</th><th>Modulo</th><th class="text-center">Stato</th><th class="text-center">Anche nella tendina</th><th></th></tr>
       </thead>
@@ -101,7 +101,7 @@ $script_transl = HeadMain();
     <h4>Funzioni rapide</h4>
     <p>Digita uno di questi codici (o l'inizio) nel campo "Cerca in GAzie": <b>Invio</b> sul codice completo apre subito la funzione.<?php echo in_array('codici', $disabled) ? ' <span class="label label-default">esclusa dalla ricerca</span>' : ''; ?></p>
     <?php if ($quickList) { ?>
-    <table class="table table-striped table-bordered table-condensed" style="max-width: 640px;">
+    <table class="table Tmiddle table-striped table-bordered table-condensed" align="center">
       <thead><tr><th>Codice</th><th>Funzione</th><th>Modulo</th></tr></thead>
       <tbody>
       <?php foreach ($quickList as $qr) { ?>
@@ -118,6 +118,8 @@ $script_transl = HeadMain();
     <?php } ?>
     <br>
     <h4>Come funziona</h4>
+  </div>
+  <div>
     <ul>
       <li><b>Fonti:</b> compaiono solo i dati dei moduli a cui hai accesso. Una fonte esclusa non viene più cercata, né nella tendina né nella pagina dei risultati.</li>
       <li><b>Anche nella tendina:</b> le righe dei documenti sono le tabelle più grandi, quindi di base compaiono solo nella pagina completa dei risultati (Invio o "Vedi tutti i risultati"). Spuntando la casella compaiono anche nella tendina mentre scrivi, con qualche decimo di secondo in più di attesa.</li>

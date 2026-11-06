@@ -26,7 +26,7 @@ function gsCatalog() {
         'movcon'        => array('name' => 'Movimenti contabili', 'icon' => 'fa-book', 'module' => 'contab', 'script' => 'admin_movcon'),
         'movmag'        => array('name' => 'Movimenti di magazzino', 'icon' => 'fa-exchange', 'module' => 'magazz', 'script' => 'admin_movmag'),
         'installazioni' => array('name' => 'Installazioni', 'icon' => 'fa-desktop', 'module' => 'suppor', 'script' => 'admin_install'),
-        'dipendenti'    => array('name' => 'Dipendenti', 'icon' => 'fa-id-badge', 'module' => 'humres', 'script' => 'admin_staff'),
+        'personale'     => array('name' => 'Personale', 'icon' => 'fa-users', 'module' => 'humres', 'script' => 'admin_staff'),
         'produzioni'    => array('name' => 'Produzioni e commesse', 'icon' => 'fa-industry', 'module' => 'orderman', 'script' => 'admin_orderman'),
     );
 }

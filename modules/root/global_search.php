@@ -177,7 +177,7 @@ if ($valid && mb_strlen(str_replace(array('%', '*', '?'), '', $q)) >= 2) {
             'where' => "(" . gsLike(array($T['instal'] . '.oggetto', $T['instal'] . '.descrizione', $T['instal'] . '.seriale', $T['instal'] . '.note', $T['anagra'] . '.ragso1'), $q) . ($num ? " OR " . $T['instal'] . ".codice = " . $num : "") . ")",
             'order' => $T['instal'] . ".datainst DESC",
             'url' => function ($r) { return '../suppor/admin_install.php?codice=' . intval($r['k']) . '&Update'; }),
-        array('key' => 'dipendenti', 'group' => 'Dipendenti', 'icon' => 'fa-id-badge', 'module' => 'humres', 'script' => 'admin_staff',
+        array('key' => 'personale', 'group' => 'Personale', 'icon' => 'fa-users', 'module' => 'humres', 'script' => 'admin_staff',
             'select' => $T['staff'] . ".id_clfoco AS k, CONCAT_WS(' ', " . $T['anagra'] . ".ragso1, " . $T['anagra'] . ".ragso2) AS t, " . $T['staff'] . ".job_title AS d",
             'from' => $T['staff'] . " LEFT JOIN " . $anag . " ON " . $T['staff'] . ".id_clfoco = " . $T['clfoco'] . ".codice",
             'where' => gsLike(array($T['anagra'] . '.ragso1', $T['anagra'] . '.ragso2', $T['anagra'] . '.codfis', $T['staff'] . '.job_title'), $q),

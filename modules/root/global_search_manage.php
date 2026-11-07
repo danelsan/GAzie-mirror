@@ -70,6 +70,17 @@ if (isset($_POST['tendina']) && isset($visible[$_POST['tendina']]) && !empty($vi
     header('Location: global_search_manage.php');
     exit;
 }
+// opzione: codice articolo o barcode esatto inserito nel documento aperto (attiva se non è tra le escluse)
+if (isset($_POST['opzione']) && $_POST['opzione'] == 'barcode_doc') {
+    if (in_array('barcode_doc', $disabled)) {
+        $disabled = array_values(array_diff($disabled, array('barcode_doc')));
+    } else {
+        $disabled[] = 'barcode_doc';
+    }
+    gsSaveDisabled($companyId, $user, $disabled);
+    header('Location: global_search_manage.php');
+    exit;
+}
 if (isset($_POST['tutte'])) {
     // riattiva tutte le fonti visibili
     gsSaveDisabled($companyId, $user, array_values(array_diff($disabled, array_keys($visible))));
@@ -122,6 +133,16 @@ $script_transl = HeadMain();
     </table>
     <form method="POST" style="margin:0">
       <button type="submit" name="tutte" value="1" class="btn btn-sm btn-default">Riattiva tutte</button>
+    </form>
+    <br>
+    <?php $barcodeOn = !in_array('barcode_doc', $disabled); ?>
+    <h4><i class="fa fa-barcode"></i> Codice articolo e barcode</h4>
+    <p>Se il testo cercato coincide con il codice a barre, il codice articolo o il codice produttore di un solo articolo, premendo <b>Invio</b>
+      (la pistola barcode lo preme da sola): nelle pagine dei documenti (fatture, DDT, preventivi, ordini di vendita e di acquisto) l'articolo viene aggiunto
+      come nuova riga con quantità 1; nelle altre pagine si apre la scheda dell'articolo.</p>
+    <form method="POST" style="margin:0">
+      <?php echo $barcodeOn ? '<span class="label label-success">attiva</span>' : '<span class="label label-default">disattivata</span>'; ?>
+      <button type="submit" name="opzione" value="barcode_doc" class="btn btn-xs btn-default"><?php echo $barcodeOn ? 'Disattiva' : 'Attiva'; ?></button>
     </form>
     <br>
     <h4>Funzioni rapide</h4>

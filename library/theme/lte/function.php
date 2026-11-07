@@ -393,7 +393,8 @@ function HeadMain($idScript = '', $jsArray = '', $alternative_transl = false, $c
     }
     require("../../language/".$admin_aziend['lang']."/menu.inc.php");
     echo '<script type="text/javascript">';
-    echo '$("#title_from_menu").text("'.$accTitle.'")';
+    // il titolo è testo puro: le entità HTML delle etichette di menu (es. &agrave;) vanno decodificate, e la stringa passata come JSON
+    echo '$("#title_from_menu").text('.json_encode(html_entity_decode($accTitle, ENT_QUOTES, 'UTF-8')).')';
 		echo '
 		 countclick = 0;
 		 function chkSubmit() {

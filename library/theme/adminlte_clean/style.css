@@ -85,6 +85,13 @@
     width: auto;
     object-fit: contain;
 }
+/* sidebar ridotta (50px): il logo si rimpicciolisce per restare dentro la barra; espandendola torna alla misura normale */
+.sidebar-collapse .gz-sidebar-logo-wrap {
+    padding: 0 4px;
+}
+.sidebar-collapse .gz-sidebar-logo {
+    max-width: 42px;
+}
 
 /* Codici rapidi: tre pulsanti grigio scuro che occupano la larghezza della sidebar */
 .gz-quick-panel {
@@ -95,6 +102,11 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+/* pannello con preferiti e codici rapidi: più spazio in alto (da 12px a 24px); senza pulsanti resta a 20px */
+.gz-company-panel.gz-quick-panel:not(.gz-quick-empty) {
+    padding-top: 24px;
 }
 
 /* Senza preferiti il pannello dei codici rapidi non ha pulsanti: si riduce a 20px invece di 65px */
@@ -334,6 +346,7 @@ ol.breadcrumb {
     padding-bottom: 36px;
 }
 
+
 /* Footer fisso in fondo alla finestra, a destra della sidebar (larghezza sidebar 200px) */
 .main-footer {
     position: relative;
@@ -500,6 +513,31 @@ input#search_contract.ui-autocomplete-input {
     color: #000000;
     font-size: 13px;
     outline: none;
+}
+/* suggerimento semitrasparente sotto la casella: compare al passaggio del mouse e sparisce appena si scrive (non copre la tendina) */
+.gz-gs-box::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 4px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 1000;
+}
+.gz-gs-box:hover::after {
+    opacity: 0.75;
+}
+.gz-gs-box:focus-within::after {
+    display: none;
 }
 #gz-gs-input:focus {
     border-color: #c99300;

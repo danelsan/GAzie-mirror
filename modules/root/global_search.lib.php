@@ -133,7 +133,8 @@ function gsSaveSettings($companyId, $user, $settings) {
     if (!is_dir(dirname($file))) {
         mkdir(dirname($file), 0775, true);
     }
-    $known = array_keys(gsCatalog());
+    // oltre alle fonti, le opzioni che si possono disattivare (barcode_doc = codice articolo esatto inserito nel documento aperto)
+    $known = array_merge(array_keys(gsCatalog()), array('barcode_doc'));
     $data = array(
         'disabled' => array_values(array_intersect($known, (array) ($settings['disabled'] ?? array()))),
         'dropdown' => array_values(array_intersect($known, (array) ($settings['dropdown'] ?? array()))),

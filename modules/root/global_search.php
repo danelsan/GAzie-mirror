@@ -55,6 +55,7 @@ function gsLike($fields, $term) {
 
 $results = array(); // gruppo => array di risultati (title, detail, url)
 $tc_link = ''; // valorizzato solo se il testo è un trans_code (vedi sotto)
+$artico_exact = null; // articolo con barcode, codice o codice produttore uguale al testo (es. lettura con pistola barcode)
 if ($valid && mb_strlen(str_replace(array('%', '*', '?'), '', $q)) >= 2) {
   $T = $gTables;
   $notTransCode = true;
@@ -67,6 +68,16 @@ if ($valid && mb_strlen(str_replace(array('%', '*', '?'), '', $q)) >= 2) {
       $notTransCode = false;
       $tc_link = $row['tc_link'];
       //error_log($tc_link);
+    }
+  }
+  // corrispondenza esatta con un solo articolo: la barra lo inserisce nel documento aperto o apre la scheda (disattivabile)
+  if ($notTransCode && !in_array('barcode_doc', $gsDisabled) && gsCanSee('magazz', 'admin_artico')) {
+    $qe = gaz_dbi_real_escape_string($q);
+    $rs_ex = gaz_dbi_query("SELECT codice, MIN(descri) AS descri FROM " . $T['artico'] . " WHERE barcode = '" . $qe . "' OR codice = '" . $qe . "' OR (codice_fornitore <> '' AND codice_fornitore = '" . $qe . "') GROUP BY codice LIMIT 2");
+    if (gaz_dbi_num_rows($rs_ex) == 1) {
+      $ex = gaz_dbi_fetch_array($rs_ex);
+      $artico_exact = array('codice' => $ex['codice'], 'descri' => (string) $ex['descri'],
+        'url' => '../magazz/admin_artico.php?Update&codice=' . urlencode($ex['codice']));
     }
   }
   if ($notTransCode){
@@ -127,7 +138,7 @@ if ($valid && mb_strlen(str_replace(array('%', '*', '?'), '', $q)) >= 2) {
         array('key' => 'contratti', 'group' => 'Contratti', 'icon' => 'fa-handshake-o', 'module' => 'vendit', 'script' => 'admin_contract',
             'select' => $T['contract'] . ".id_contract AS k, CONCAT('Contratto n.', " . $T['contract'] . ".doc_number, ' del ', DATE_FORMAT(" . $T['contract'] . ".conclusion_date, '%d-%m-%Y')) AS t, " . $T['anagra'] . ".ragso1 AS d",
             'from' => $T['contract'] . " LEFT JOIN " . $anag . " ON " . $T['contract'] . ".id_customer = " . $T['clfoco'] . ".codice",
-            'where' => "(" . gsLike(array($T['anagra'] . '.ragso1', $T['anagra'] . '.ragso2', $T['contract'] . '.note') + ($hasDescri ? array($T['contract'] . '.invoice_descri') : array()), $q) . ($num ? " OR " . $T['contract'] . ".doc_number = " . $num : "") . ")",
+            'where' => "(" . gsLike(array_merge(array($T['anagra'] . '.ragso1', $T['anagra'] . '.ragso2', $T['contract'] . '.note'), ($hasDescri ? array($T['contract'] . '.invoice_descri') : array())), $q) . ($num ? " OR " . $T['contract'] . ".doc_number = " . $num : "") . ")",
             'order' => $T['contract'] . ".conclusion_date DESC",
             'url' => function ($r) { return '../vendit/admin_contract.php?Update&id_contract=' . intval($r['k']); }),
         array('key' => 'assistenze', 'group' => 'Assistenze', 'icon' => 'fa-wrench', 'module' => 'suppor', 'script' => 'admin_assist',
@@ -222,7 +233,7 @@ if ($valid && mb_strlen(str_replace(array('%', '*', '?'), '', $q)) >= 2) {
 
 if ($isAjax) {
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(array('q' => $q, 'pages' => !in_array('pagine', $gsDisabled), 'groups' => $results,'tc_link'=>$tc_link));
+    echo json_encode(array('q' => $q, 'pages' => !in_array('pagine', $gsDisabled), 'groups' => $results,'tc_link'=>$tc_link, 'artico_exact' => $artico_exact));
     exit;
 }
 

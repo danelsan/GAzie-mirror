@@ -109,8 +109,8 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
       echo '<style> pre.xdebug-var-dump { z-index: 820; position: relative; } </style>';
     } ;
     ?>
-        <link href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/scheletons/<?= $style; ?>" rel="stylesheet" type="text/css" />
-        <link href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/skins/<?= $admin_aziend['skin']; ?>" rel="stylesheet" type="text/css" />
+        <link href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/scheletons/<?= $style; ?>?v=<?= @filemtime(__DIR__ . "/scheletons/" . $style); ?>" rel="stylesheet" type="text/css" />
+        <link href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/skins/<?= $admin_aziend['skin']; ?>?v=<?= @filemtime(__DIR__ . "/skins/" . $admin_aziend['skin']); ?>" rel="stylesheet" type="text/css" />
 <?php
     if (!empty($admin_aziend['skin']) && file_exists("../../library/theme/lte/skins/" . $admin_aziend['skin'])) {
         $isblack = strpos($admin_aziend['skin'],'black') === false ? false : true;

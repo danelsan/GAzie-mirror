@@ -42,7 +42,7 @@ $userName = trim($admin_aziend['user_firstname'] . ' ' . $admin_aziend['user_las
     <link rel="stylesheet" href="../../js/bootstrap/3.4.1/css/bootstrap.min.css">
     <link rel="stylesheet" href="../../library/theme/lte/font-awesome/css/font-awesome.min.css">
     <link rel="stylesheet" href="../../library/theme/lte/adminlte/dist/css/AdminLTE.css">
-    <link rel="stylesheet" href="../../library/theme/adminlte_clean/style.css">
+    <link rel="stylesheet" href="../../library/theme/adminlte_clean/style.css?v=<?php echo @filemtime(__DIR__ . '/style.css'); ?>">
     <?php // colore della barra superiore: quello dell'azienda (es. EAD6D6), come nel tema lte
     $gzCompanyColor = preg_match('/^[0-9a-fA-F]{6}$/', (string) $admin_aziend['colore']) ? $admin_aziend['colore'] : 'ffffff';
     // immagine di sfondo delle pagine: quella dell'azienda se presente, altrimenti quella generica (come nel tema lte)

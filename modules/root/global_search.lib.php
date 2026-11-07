@@ -25,12 +25,6 @@
   -------------------------------------------------------------------
  */
 
-// ==================================================================
-// INIZIO FUNZIONI PER TEMI CHE SI APPOGGIANO SU FILES (adminlte_clean)
-/*
-  GAzie - ricerca globale: elenco delle fonti e impostazioni dell'utente.
-  Le fonti escluse dall'utente sono salvate in data/files/<company_id>/<user_name>_ricerca.json, come i preferiti.
-*/
 
 // fonti della ricerca globale: chiave => nome, icona, modulo e script che servono per vederla
 function gsCatalog() {
@@ -112,6 +106,14 @@ function gsQuickCodes($q, $limit, &$exactUrl) {
     return array_slice($rows, 0, $limit);
 }
 
+
+// ==================================================================
+// INIZIO FUNZIONI PER TEMI CHE SI APPOGGIANO SU FILES (adminlte_clean)
+/*
+  GAzie - ricerca globale: elenco delle fonti e impostazioni dell'utente.
+  Le fonti escluse dall'utente sono salvate in data/files/<company_id>/<user_name>_ricerca.json, come i preferiti.
+*/
+
 function gsSettingsFile($companyId, $user) {
     $name = preg_replace('/[^A-Za-z0-9_.-]/', '_', (string) $user);
     return __DIR__ . '/../../data/files/' . (int) $companyId . '/' . $name . '_ricerca.json';
@@ -152,6 +154,58 @@ function gsSaveDisabled($companyId, $user, $disabled) {
     $s = gsSettingsFor($companyId, $user);
     $s['disabled'] = $disabled;
     gsSaveSettings($companyId, $user, $s);
+}
+// FINE FUNZIONI PER TEMI CHE SI APPOGGIANO SU FILES (adminlte_clean)
+// ==================================================================
+
+
+// ==================================================================
+// INIZIO FUNZIONI PER TEMI CHE SI APPOGGIANO SU DATABASE (lte)
+/*
+  GAzie - ricerca globale: elenco delle fonti e impostazioni dell'utente.
+  Le fonti scelte per l'utente sono salvate nella tabella gaz_breadcrumb con mode = 5 la logica è inversa: la ricerca avviene solo se presente sulla tabella colonna "file"
+*/
+
+function gsSettingsDb($companyId, $user) {
+    $name = preg_replace('/[^A-Za-z0-9_.-]/', '_', (string) $user);
+    return __DIR__ . '/../../data/files/' . (int) $companyId . '/' . $name . '_ricerca.json';
+}
+
+// impostazioni dell'utente: 'disabled' = fonti tolte dalla ricerca, 'dropdown' = fonti "solo pagina completa" mostrate anche nella tendina
+function gsSettingsForDb($companyId, $user) {
+    $y_row = gsSettingsDb($companyId, $user);
+    $data = is_file($y_row) ? json_decode((string) file_get_contents($y_row), true) : null;
+    $out = array('disabled' => array(), 'dropdown' => array());
+    foreach ($out as $k => $v) {
+        if (is_array($data) && isset($data[$k]) && is_array($data[$k])) $out[$k] = $data[$k];
+    }
+    return $out;
+}
+
+function gsSaveSettingsDb($companyId, $user, $settings) {
+    $y_row = gsSettingsDb($companyId, $user);
+    if (!is_dir(dirname($y_row))) {
+        mkdir(dirname($y_row), 0775, true);
+    }
+    // oltre alle fonti, le opzioni che si possono disattivare (barcode_doc = codice articolo esatto inserito nel documento aperto)
+    $known = array_merge(array_keys(gsCatalog()), array('barcode_doc'));
+    $data = array(
+        'disabled' => array_values(array_intersect($known, (array) ($settings['disabled'] ?? array()))),
+        'dropdown' => array_values(array_intersect($known, (array) ($settings['dropdown'] ?? array()))),
+    );
+    file_put_contents($y_row, json_encode($data, JSON_PRETTY_PRINT));
+}
+
+// chiavi delle fonti che l'utente ha tolto dalla ricerca
+function gsDisabledForDb($companyId, $user) {
+    $s = gsSettingsForDb($companyId, $user);
+    return $s['disabled'];
+}
+
+function gsSaveDisabledDb($companyId, $user, $disabled) {
+    $s = gsSettingsForDb($companyId, $user);
+    $s['disabled'] = $disabled;
+    gsSaveSettingsDb($companyId, $user, $s);
 }
 // FINE FUNZIONI PER TEMI CHE SI APPOGGIANO SU FILES (adminlte_clean)
 // ==================================================================

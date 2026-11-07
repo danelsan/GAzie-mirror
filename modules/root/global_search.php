@@ -21,7 +21,10 @@
   scriva   alla   Free  Software Foundation, 51 Franklin Street,
   Fifth Floor Boston, MA 02110-1335 USA Stati Uniti.
   --------------------------------------------------------------------------
+  AUTORE: Andrea Biasi
+  -------------------------------------------------------------------
  */
+
 // Ricerca globale: cerca il termine in tutte le fonti (anagrafiche, articoli, documenti, contratti, assistenze)
 // che l'utente può vedere. Con ajax=1 risponde in JSON (tendina della barra in alto), altrimenti mostra la pagina dei risultati.
 require("../../library/include/datlib.inc.php");

@@ -177,7 +177,6 @@ $script_transl = HeadMain();
       <li><b>Senza preferiti:</b> se non ne hai, il pannello mostra le voci che usi più spesso.</li>
       <li><b>Pagine con parametri:</b> il preferito ricorda anche i parametri della pagina, per esempio un inserimento già impostato su un tipo di documento.</li>
       <li><b>Personali:</b> ogni utente vede e modifica solo i propri preferiti.</li>
-      <li><b>Salvataggio:</b> i preferiti sono memorizzati nella cartella <code>data/files/&lt;azienda&gt;/</code>, con un file per ogni utente (<code>&lt;utente&gt;.json</code>). Così ogni utente ha i propri preferiti in ogni azienda. Il file viene creato alla prima aggiunta di un preferito.</li>
       <li><b>Rimozione:</b> da questa pagina, il pulsante "Rimuovi" elimina il preferito dopo una conferma. Lo stesso effetto si ottiene togliendo la stellina dalla pagina.</li>
       <li><b>Modifica:</b> il pulsante "Modifica" permette di cambiare il nome, il link e la sigla del preferito (massimo 8 caratteri). Se la sigla resta vuota, viene ricavata dal nome del file della pagina. Il link deve essere una pagina del tipo <code>/modulo/pagina.php</code>, eventualmente con parametri, e non può coincidere con un altro preferito.</li>
     </ul>

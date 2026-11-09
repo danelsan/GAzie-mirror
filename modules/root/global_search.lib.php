@@ -54,18 +54,18 @@ function gsCatalog() {
 }
 
 // l'utente può vedere la fonte se ha accesso al modulo e lo script di destinazione non è tra quelli esclusi
-function gsCanSee($module, $script) {
-    global $admin_aziend;
-    if ($module === '') return true;
-    $rights = checkAccessRights($admin_aziend['user_name'], $module, $admin_aziend['company_id']);
-    if ($rights == 0) return false;
-    if (is_array($rights) && in_array($script, $rights)) return false;
-    return true;
+function gsCanSee($module,$script,$user) {
+  global $admin_aziend;
+  if ($module === '') return true;
+  $rights = checkAccessRights($user, $module,$admin_aziend['company_id']);
+  if ($rights == 0) return false;
+  if (is_array($rights) && in_array($script, $rights)) return false;
+  return true;
 }
 
 // funzioni rapide: voci di menu (secondo e terzo livello) il cui codice trans_code inizia con il testo digitato.
 // Restituisce le righe per la tendina e, se il testo coincide esattamente con un codice, l'indirizzo da aprire subito in $exactUrl.
-function gsQuickCodes($q, $limit, &$exactUrl) {
+function gsQuickCodes($q, $limit, &$exactUrl,$user) {
     global $gTables, $admin_aziend;
     $exactUrl = null;
     if ($q !== '' && !preg_match('/^[\pL\pN*?%]+$/u', $q)) return array(); // i codici non contengono spazi né simboli; testo vuoto = tutti i codici
@@ -84,7 +84,7 @@ function gsQuickCodes($q, $limit, &$exactUrl) {
             $mod = (string) $r['modname'];
             if ($mod === '' || (int) $admin_aziend['Abilit'] < (int) $r['ak']) continue;
             $script = pathinfo(parse_url($r['link'], PHP_URL_PATH), PATHINFO_FILENAME);
-            if (!gsCanSee($mod, $script)) continue;
+            if (!gsCanSee($mod, $script,$user)) continue;
             if (!isset($names[$mod])) {
                 $transl = array();
                 $file = __DIR__ . '/../' . $mod . '/menu.' . $admin_aziend['lang'] . '.php';
@@ -166,27 +166,25 @@ function gsSaveDisabled($companyId, $user, $disabled) {
   Le fonti scelte per l'utente sono salvate nella tabella gaz_breadcrumb con mode = 5 la logica è inversa: la ricerca avviene solo se presente sulla tabella colonna "file"
 */
 
-function gsSettingsDb($companyId, $user) {
-    $name = preg_replace('/[^A-Za-z0-9_.-]/', '_', (string) $user);
-    return __DIR__ . '/../../data/files/' . (int) $companyId . '/' . $name . '_ricerca.json';
-}
-
 // impostazioni dell'utente: 'disabled' = fonti tolte dalla ricerca, 'dropdown' = fonti "solo pagina completa" mostrate anche nella tendina
 function gsSettingsForDb($companyId, $user) {
-    $y_row = gsSettingsDb($companyId, $user);
-    $data = is_file($y_row) ? json_decode((string) file_get_contents($y_row), true) : null;
-    $out = array('disabled' => array(), 'dropdown' => array());
-    foreach ($out as $k => $v) {
-        if (is_array($data) && isset($data[$k]) && is_array($data[$k])) $out[$k] = $data[$k];
+    global $gTables, $admin_aziend;
+    $out=[];
+    $out['disabled'] = gsCatalog(); // prima disabilito tutto
+    $out['disabled']['barcode_doc'] = []; // accodo la scelta per invio return automatico
+    $out['dropdown'] = []; // e nessun dropdown
+    $rs = gaz_dbi_dyn_query("*",$gTables['breadcrumb'],"codice_aziend = ".$companyId." AND adminid = '".$user."' AND exec_mode = 5");
+    while ($r = gaz_dbi_fetch_array($rs)) {
+      unset($out['disabled'][$r['file']]); // se è stato abilitato lo elimino dalla matrice dei disabilitati
+      if ($r['position_order']==1){
+        $out['dropdown'][]=$r['file']; // se si vuole la tendina
+      }
     }
+    $out['disabled'] = array_keys($out['disabled']);
     return $out;
 }
 
 function gsSaveSettingsDb($companyId, $user, $settings) {
-    $y_row = gsSettingsDb($companyId, $user);
-    if (!is_dir(dirname($y_row))) {
-        mkdir(dirname($y_row), 0775, true);
-    }
     // oltre alle fonti, le opzioni che si possono disattivare (barcode_doc = codice articolo esatto inserito nel documento aperto)
     $known = array_merge(array_keys(gsCatalog()), array('barcode_doc'));
     $data = array(

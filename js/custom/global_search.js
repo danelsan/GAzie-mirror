@@ -2,6 +2,7 @@
 // I dati arrivano da modules/root/global_search.php?ajax=1; le pagine del menu si cercano direttamente nella barra laterale.
 $(function () {
   var $input = $('#gz-gs-input');
+  var modeVal = $input.attr('mode') ?? "";
   if (!$input.length) return;
   var $drop = $('<div class="gz-gs-drop"></div>').hide().insertAfter($input);
   var timer = null, lastQ = '', xhr = null, lastArt = null;
@@ -138,7 +139,7 @@ $(function () {
         $drop.append(a);
       });
     });
-    $drop.append($('<a class="gz-gs-all"></a>').attr('href', endpoint + '?q=' + encodeURIComponent(q)).text('Vedi tutti i risultati per "' + q + '"'));
+    $drop.append($('<a class="gz-gs-all"></a>').attr('href', endpoint + '?q=' + encodeURIComponent(q) + '&mode=' + modeVal).text('Vedi tutti i risultati per "' + q + '"'));
     $drop.show();
   }
 
@@ -148,7 +149,7 @@ $(function () {
     if (q === lastQ) { $drop.show(); return; }
     lastQ = q;
     if (xhr) xhr.abort();
-    xhr = $.getJSON(endpoint, {ajax: 1, q: q}, function (data) {
+    xhr = $.getJSON(endpoint, {ajax: 1, q: q, mode: modeVal}, function (data) {
       lastArt = {q: q, art: data.artico_exact || null};
       if ($.trim($input.val()) === q) render(q, data.groups || [], data.pages !== false, data.tc_link, data.artico_exact || null);
     });

@@ -31,34 +31,64 @@
 */
 $module = 'root';
 require("../../library/include/datlib.inc.php");
-$admin_aziend = checkAdmin();
+$admin_aziend = checkAdmin(9);
 require_once("global_search.lib.php");
-
-$user = $admin_aziend['user_name'];
+if (isset($_GET['mode']) && $_GET['mode']=='db') {
+  $mode='db';
+  if (!preg_match('/^[a-zA-Z0-9_-]+$/', $_GET['user'])) {  die("Errore: Il nome utente  può contenere solo lettere, numeri, trattini (-) e underscore (_)."); }
+  if (!gaz_dbi_get_row($gTables['admin'], 'user_name',  $_GET['user'])) {  die("Errore: Utente inesistente."); }
+  $user = $_GET['user'];
+} else {
+  $mode='';
+  $user = $admin_aziend['user_name'];
+}
 $companyId = $admin_aziend['company_id'];
 $catalog = gsCatalog();
-$disabled = gsDisabledFor($companyId, $user);
-$settingsNow = gsSettingsFor($companyId, $user);
+if ( $mode == 'db') {
+  $disabled = gsDisabledForDb($companyId, $user);
+  $settingsNow = gsSettingsForDb($companyId, $user);
+} else {
+  $disabled = gsDisabledFor($companyId, $user);
+  $settingsNow = gsSettingsFor($companyId, $user);
+}
 
 // fonti che l'utente può usare: solo quelle dei moduli a cui ha accesso
 $visible = array();
 foreach ($catalog as $key => $src) {
-    if (gsCanSee($src['module'], $src['script'])) $visible[$key] = $src;
+    if (gsCanSee($src['module'], $src['script'],$user)) $visible[$key] = $src;
 }
 
 // attiva o disattiva una fonte (solo tra quelle visibili; le altre scelte restano come sono)
 if (isset($_POST['fonte']) && isset($visible[$_POST['fonte']])) {
+  if ($mode=='db'){
+    $key=preg_replace('/[^a-z_]/','',$_POST['fonte']);
+    $fonte_isset=gaz_dbi_get_row($gTables['breadcrumb'],'codice_aziend',$companyId,"AND adminid='".$user."' AND exec_mode = 5 AND file ='".$key."'");
+    if ($fonte_isset){ // è attivata, disattivo rimuovendo
+      $fonte_isset=gaz_dbi_del_row($gTables['breadcrumb'],'id_bread',$fonte_isset['id_bread']);
+    } else { // attivo inserendo
+      gaz_dbi_query("INSERT INTO `gaz_breadcrumb` (`exec_mode`,`file`,`titolo`,`adminid`,`codice_aziend`) VALUES ( 5, '".$key."','".$catalog[$key]['name']."','".$user."',".$companyId." )");
+    }
+  } else {
     $key = $_POST['fonte'];
     if (in_array($key, $disabled)) {
-        $disabled = array_values(array_diff($disabled, array($key)));
+      $disabled = array_values(array_diff($disabled, array($key)));
     } else {
-        $disabled[] = $key;
+      $disabled[] = $key;
     }
     gsSaveDisabled($companyId, $user, $disabled);
-    header('Location: global_search_manage.php');
-    exit;
+  }
+  header('Location: global_search_manage.php?mode='.$mode.'&user='.$user);
+  exit;
 }
 if (isset($_POST['tendina']) && isset($visible[$_POST['tendina']]) && !empty($visible[$_POST['tendina']]['page_only'])) {
+  if ($mode=='db'){
+    $key=preg_replace('/[^a-z_]/','',$_POST['tendina']);
+    $fonte_isset=gaz_dbi_get_row($gTables['breadcrumb'],'codice_aziend',$companyId,"AND adminid='".$user."' AND exec_mode = 5 AND file ='".$key."'");
+    if ($fonte_isset){
+      $fonte_isset['position_order'] ^= 1; // inverto lo stato della tendina
+      gaz_dbi_query("UPDATE ".$gTables['breadcrumb']." SET position_order = ".$fonte_isset['position_order']." WHERE id_bread = ".$fonte_isset['id_bread']);
+    }
+  } else {
     $settings = gsSettingsFor($companyId, $user);
     $key = $_POST['tendina'];
     if (in_array($key, $settings['dropdown'])) {
@@ -67,37 +97,56 @@ if (isset($_POST['tendina']) && isset($visible[$_POST['tendina']]) && !empty($vi
         $settings['dropdown'][] = $key;
     }
     gsSaveSettings($companyId, $user, $settings);
-    header('Location: global_search_manage.php');
-    exit;
+  }
+  header('Location: global_search_manage.php?mode='.$mode.'&user='.$user);
+  exit;
 }
 // opzione: codice articolo o barcode esatto inserito nel documento aperto (attiva se non è tra le escluse)
 if (isset($_POST['opzione']) && $_POST['opzione'] == 'barcode_doc') {
+  if ($mode=='db'){
+    $fonte_isset=gaz_dbi_get_row($gTables['breadcrumb'],'codice_aziend',$companyId,"AND adminid='".$user."' AND exec_mode = 5 AND file ='barcode_doc'");
+    if ($fonte_isset){ // è attivata, disattivo rimuovendo
+      $fonte_isset=gaz_dbi_del_row($gTables['breadcrumb'],'id_bread',$fonte_isset['id_bread']);
+    } else { // attivo inserendo
+      gaz_dbi_query("INSERT INTO `gaz_breadcrumb` (`exec_mode`,`file`,`titolo`,`adminid`,`codice_aziend`) VALUES ( 5, 'barcode_doc','Return Automatico','".$user."',".$companyId." )");
+    }
+  } else {
     if (in_array('barcode_doc', $disabled)) {
         $disabled = array_values(array_diff($disabled, array('barcode_doc')));
     } else {
         $disabled[] = 'barcode_doc';
     }
     gsSaveDisabled($companyId, $user, $disabled);
-    header('Location: global_search_manage.php');
-    exit;
+  }
+  header('Location: global_search_manage.php?mode='.$mode.'&user='.$user);
+  exit;
 }
 if (isset($_POST['tutte'])) {
-    // riattiva tutte le fonti visibili
+  // riattiva tutte le fonti visibili
+  if ($mode=='db'){
+    foreach ($catalog as $key => $src) {
+      $fonte_isset=gaz_dbi_get_row($gTables['breadcrumb'],'codice_aziend',$companyId,"AND adminid='".$user."' AND exec_mode = 5 AND file ='".$key."'");
+      if (!$fonte_isset) {
+        gaz_dbi_query("INSERT INTO ".$gTables['breadcrumb']." (`exec_mode`,`file`,`titolo`,`adminid`,`codice_aziend`) VALUES ( 5, '".$key."','".$src['name']."','".$user."',".$companyId." )");
+      }
+    }
+  } else {
     gsSaveDisabled($companyId, $user, array_values(array_diff($disabled, array_keys($visible))));
-    header('Location: global_search_manage.php');
-    exit;
+  }
+  header('Location: global_search_manage.php?mode='.$mode.'&user='.$user);
+  exit;
 }
 
 // elenco delle funzioni rapide che l'utente può usare (codici del menu)
 $quickExact = null;
-$quickList = gsQuickCodes('', 500, $quickExact);
+$quickList = gsQuickCodes('', 500, $quickExact, $user);
 
 require("../../library/include/header.php");
 $script_transl = HeadMain();
 ?>
 <div class="panel panel-info">
   <div class="box-body text-center">
-    <h4>Ricerca globale</h4>
+    <h4>Ricerca globale dell'utente: <?= $user ?></h4>
     <p>Scegli in quali dati cercare con il campo "Cerca in GAzie" nella barra in alto (scorciatoia <b>Ctrl+K</b>).</p>
     <table class="table Tmiddle table-striped table-bordered table-condensed" align="center">
       <thead>

@@ -32,7 +32,7 @@
 // il nome utente è ripulito, così non può uscire dalla cartella
 function gzFavoritesFile($companyId, $user) {
     $name = preg_replace('/[^A-Za-z0-9_.-]/', '_', (string) $user);
-    return __DIR__ . '/../../../data/files/' . (int) $companyId . '/' . $name . '.json';
+    return __DIR__ . '/../../data/files/' . (int) $companyId . '/' . $name . '.json';
 }
 
 // preferiti dell'utente nell'azienda (stellina nella barra)

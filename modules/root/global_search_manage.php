@@ -144,7 +144,7 @@ $quickList = gsQuickCodes('', 500, $quickExact, $user);
 require("../../library/include/header.php");
 $script_transl = HeadMain();
 ?>
-<div class="panel panel-info">
+<div class="panel panel-primary">
   <div class="box-body text-center">
     <h4>Ricerca globale dell'utente: <?= $user ?></h4>
     <p>Scegli in quali dati cercare con il campo "Cerca in GAzie" nella barra in alto (scorciatoia <b>Ctrl+K</b>).</p>

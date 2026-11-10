@@ -113,8 +113,8 @@ if (isset($_POST['salva'])) {
 require("../../library/include/header.php");
 $script_transl = HeadMain();
 ?>
-<div class="box box-primary">
-  <div class="box-body">
+<div class="panel panel-primary">
+  <div class="panel-body">
     <h3>Preferiti</h3>
     <?php if (!$mine) { ?>
       <p>Non hai ancora preferiti. Usa la stellina nella barra in alto per aggiungere la pagina che stai guardando.</p>

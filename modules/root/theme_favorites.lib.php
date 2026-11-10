@@ -46,6 +46,7 @@ function gzFavoritesForDb($companyId, $user) {
   if (gaz_dbi_num_rows($result) > 0) {
     while ($r = gaz_dbi_fetch_array($result)) {
       $r['name'] = $r['titolo'];
+      $r['code'] = (string) $r['file'];
       $acc[]=$r;
     }
   }

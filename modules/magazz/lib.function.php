@@ -651,8 +651,8 @@ class magazzForm extends GAzieForm {
                     $row_val=0;
                     if ($r['operat'] == 1) { //carico
                         $row_val = CalcolaImportoRigo(1, $r['prezzo'], array($r['scorig'], $r['scochi']), $decimal_price);
-                        $giacenza['q_g']+=$r['quanti'];
-                        $giacenza['v_g']+=$r['quanti'] * $row_val;
+                        $giacenza['q_g'] += $r['quanti'];
+                        $giacenza['v_g'] = $giacenza['q_g'] * $row_val;
                     } elseif ($r['operat'] == -1) { //scarico
                         if ($giacenza['q_g'] <= 0) { // se la quantità è già sotto zero forzo anche il valore a 0
                             $giacenza['v_g'] = 0;

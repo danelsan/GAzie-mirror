@@ -526,7 +526,7 @@ if (isset($form['a'])) {
           <input type="hidden" value="<?php echo $v['v_g']; ?>" name="a[<?php echo $k; ?>][v_g]" />
           <input class="jq_chk" name="chk<?php echo $k; ?>" <?php echo $form['chk_on' . $k]; ?>  type="checkbox" />
 		</td>
-    <td align="left"><span <?php echo $tooltip; ?>><a class="btn btn-default btn-xs" href="./admin_artico.php?codice=<?php echo $k; ?>" target="_blank"><?php echo $k; ?></a></span></td>
+    <td align="left"><span <?php echo $tooltip; ?>><a class="btn btn-default btn-xs" href="./admin_artico.php?codice=<?php echo $k; ?>" target="_blank"><?php echo $k; ?></a></span><span class="pull-right"><a class="btn btn-xs btn-info" href="select_schart.php?di=0101<?= (date('Y')-10).'&df='.date('dmY').'&id='.$k ?>" target="_blank"><i class="glyphicon glyphicon-list"></i></span></a></td>
 <?php
 echo '<td align="left"><span ' . $tooltip . '>' . $v['i_d'] . '</span></td>
       <td align="center">' . $v['i_u'] . '</td>

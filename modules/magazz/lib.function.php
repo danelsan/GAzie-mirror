@@ -578,7 +578,7 @@ class magazzForm extends GAzieForm {
 		// fine ricerca inventario
         $where = "artico = '$item_code' AND ".$where_condition;
         // echo $where.'<br>';
-        $orderby = "datreg ASC, id_mov ASC"; //ordino in base alle date
+        $orderby = "datreg ASC, operat DESC, id_mov ASC"; //ordino in base alle date
         $return_val = array();
         $accumulatore = array();
         switch ($stock_eval_method) { //calcolo il nuovo valore in base al metodo scelto in configurazione azienda
@@ -588,8 +588,7 @@ class magazzForm extends GAzieForm {
                 // Qui metto i valori dell'ultimo inventario
                 $accumulatore[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice);
                 $giacenza = array('q_g' => $last_invQuanti, 'v_g' => $last_invPrice * $last_invQuanti);
-                $return_val[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice,
-                    'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                $return_val[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice, 'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
                 // Fine valorizzazione con ultimo inventario
                 while ($r = gaz_dbi_fetch_array($rs_movmag)) {
                     // questo e' il prezzo che usero' solo per gli acquisti
@@ -597,41 +596,37 @@ class magazzForm extends GAzieForm {
                     if ($r['operat'] == 1) { //carico
                         $accumulatore[] = array('q' => $r['quanti'], 'v' => $row_val);
                         $giacenza['q_g']+=$r['quanti'];
-                        $giacenza['v_g']+=$r['quanti'] * $row_val;
+                        $giacenza['v_g'] = $giacenza['q_g'] * $row_val;
                         if ($r['id_mov'] == $id_mov) { // e' il movimento di riferimento
-                            $return_val[0] = array('q' => $r['quanti'], 'v' => $row_val,
-                                'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                            $return_val[0] = array('q' => $r['quanti'], 'v' => $row_val,'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                         }
                     } elseif ($r['operat'] == -1) { //scarico
 
                         foreach ($accumulatore as $k => $acc_val) {   //attraverso l'accumulatore
                             if ($acc_val['q'] > $r['quanti']) { // la quantita' nell'accumulatore e' sufficiente per coprire lo scarico
                                 $accumulatore[$k]['q'] -= $r['quanti'];
-                                $giacenza['q_g']-=$r['quanti'];
-                                $giacenza['v_g']-=$r['quanti'] * $acc_val['v'];
+                                $giacenza['q_g'] -= $r['quanti'];
+                                $giacenza['v_g'] = $giacenza['q_g'] * $acc_val['v'];
                                 if ($r['id_mov'] == $id_mov) { // e' il movimento di riferimento
-                                    $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],
-                                        'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                                  $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                                 }
                                 $r['quanti'] = 0;
                                 break;
                             } elseif ($acc_val['q'] == $r['quanti']) {  // la quantita' da scaricare e' la stessa nell'accumulatore
-                                $giacenza['q_g']-=$r['quanti'];
-                                $giacenza['v_g']-=$r['quanti'] * $acc_val['v'];
+                                $giacenza['q_g'] -= $r['quanti'];
+                                $giacenza['v_g'] = $giacenza['q_g'] * $acc_val['v'];
                                 if ($r['id_mov'] == $id_mov) { // e' il movimento di riferimento
-                                    $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],
-                                        'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                                  $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                                 }
                                 unset($accumulatore[$k]);
                                 $r['quanti'] = 0;
                                 break;
                             } else {  // la quantita' da scaricare e' maggiore di quella nell'accumulatore
                                 $r['quanti'] -= $acc_val['q'];
-                                $giacenza['q_g']-=$acc_val['q'];
-                                $giacenza['v_g']-=$acc_val['q'] * $acc_val['v'];
+                                $giacenza['q_g'] -= $acc_val['q'];
+                                $giacenza['v_g'] = $giacenza['q_g'] * $acc_val['v'];
                                 if ($r['id_mov'] == $id_mov) { // e' il movimento che voglio valorizzare: lo accumulo
-                                    $return_val[] = array('q' => $acc_val['q'], 'v' => $acc_val['v'],
-                                        'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                                  $return_val[] = array('q' => $acc_val['q'], 'v' => $acc_val['v'],'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                                 }
                                 unset($accumulatore[$k]);
                             }
@@ -639,10 +634,9 @@ class magazzForm extends GAzieForm {
                         // esco dal loop ma potrebbe accadere che i carichi non erano sufficienti a coprire lo scarico
                         if ($r['quanti'] > 0) { // e' il movimento che voglio valorizzare: lo accumulo
                             $giacenza['q_g']-=$r['quanti'];
-                            $giacenza['v_g']-=0;
+                            $giacenza['v_g']=0;
                             if ($r['id_mov'] == $id_mov) { // e' il movimento che voglio valorizzare: lo accumulo
-                                $return_val[] = array('q' => -$r['quanti'], 'v' => 0,
-                                    'q_g' => $giacenza['q_g'], 'v_g' => 0);
+                                $return_val[] = array('q' => -$r['quanti'], 'v' => 0,'q_g' => round($giacenza['q_g'],5), 'v_g' => 0);
                             }
                         }
                     }
@@ -652,8 +646,7 @@ class magazzForm extends GAzieForm {
             case "1": // WMA
                 $rs_movmag = gaz_dbi_dyn_query("id_mov,quanti,prezzo,scorig,scochi,operat", $gTables['movmag'], $where . " AND caumag < 99", $orderby);
                 $giacenza = array('q_g' => $last_invQuanti, 'v_g' => $last_invPrice * $last_invQuanti);
-                $return_val[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice,
-                    'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                $return_val[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice,'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
                 while ($r = gaz_dbi_fetch_array($rs_movmag)) {
                     $row_val=0;
                     if ($r['operat'] == 1) { //carico
@@ -675,8 +668,7 @@ class magazzForm extends GAzieForm {
                         $giacenza['v_g']-=$r['quanti'] * $row_val;
                     }
                     if ($r['id_mov'] == $id_mov) { // e' il movimento che voglio valorizzare
-                        $return_val[0] = array('q' => $r['quanti'], 'v' => $row_val,
-                            'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                        $return_val[0] = array('q' => $r['quanti'], 'v' => $row_val,'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                     }
                 }
                 break;
@@ -685,19 +677,17 @@ class magazzForm extends GAzieForm {
                 // Qui metto i valori dell'ultimo inventario
                 $accumulatore[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice);
                 $giacenza = array('q_g' => $last_invQuanti, 'v_g' => $last_invPrice * $last_invQuanti);
-                $return_val[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice,
-                    'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                $return_val[0] = array('q' => $last_invQuanti, 'v' => $last_invPrice, 'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
                 // Fine valorizzazione con ultimo inventario
                 while ($r = gaz_dbi_fetch_array($rs_movmag)) {
                     // questo e' il prezzo che usero' solo per gli acquisti
                     $row_val = CalcolaImportoRigo(1, $r['prezzo'], array($r['scorig'], $r['scochi']));
                     if ($r['operat'] == 1) { //carico
                         $accumulatore[] = array('q' => $r['quanti'], 'v' => $row_val);
-                        $giacenza['q_g']+=$r['quanti'];
-                        $giacenza['v_g']+=$r['quanti'] * $row_val;
+                        $giacenza['q_g'] += $r['quanti'];
+                        $giacenza['v_g'] = $giacenza['q_g'] * $row_val;
                         if ($r['id_mov'] == $id_mov) { // e' il movimento di riferimento
-                            $return_val[0] = array('q' => $r['quanti'], 'v' => $row_val,
-                                'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                            $return_val[0] = array('q' => $r['quanti'], 'v' => $row_val,'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                         }
                     } elseif ($r['operat'] == -1) { //scarico
 
@@ -705,31 +695,28 @@ class magazzForm extends GAzieForm {
                         foreach ($accumulatore as $k => $acc_val) {   //attraverso l'accumulatore
                             if ($acc_val['q'] > $r['quanti']) { // la quantita' nell'accumulatore e' sufficiente per coprire lo scarico
                                 $accumulatore[$k]['q'] -= $r['quanti'];
-                                $giacenza['q_g']-=$r['quanti'];
-                                $giacenza['v_g']-=$r['quanti'] * $acc_val['v'];
+                                $giacenza['q_g'] -= $r['quanti'];
+                                $giacenza['v_g'] = $giacenza['q_g'] * $acc_val['v'];
                                 if ($r['id_mov'] == $id_mov) { // e' il movimento di riferimento
-                                    $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],
-                                        'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                                    $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                                 }
                                 $r['quanti'] = 0;
                                 break;
                             } elseif ($acc_val['q'] == $r['quanti']) {  // la quantita' da scaricare e' la stessa nell'accumulatore
-                                $giacenza['q_g']-=$r['quanti'];
-                                $giacenza['v_g']-=$r['quanti'] * $acc_val['v'];
+                                $giacenza['q_g'] -= $r['quanti'];
+                                $giacenza['v_g'] = $giacenza['q_g'] * $acc_val['v'];
                                 if ($r['id_mov'] == $id_mov) { // e' il movimento di riferimento
-                                    $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],
-                                        'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                                    $return_val[] = array('q' => $r['quanti'], 'v' => $acc_val['v'],'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                                 }
                                 unset($accumulatore[$k]);
                                 $r['quanti'] = 0;
                                 break;
                             } else {  // la quantita' da scaricare e' maggiore di quella nell'accumulatore
                                 $r['quanti'] -= $acc_val['q'];
-                                $giacenza['q_g']-=$acc_val['q'];
-                                $giacenza['v_g']-=$acc_val['q'] * $acc_val['v'];
+                                $giacenza['q_g'] -= $acc_val['q'];
+                                $giacenza['v_g'] = $giacenza['q_g'] * $acc_val['v'];
                                 if ($r['id_mov'] == $id_mov) { // e' il movimento che voglio valorizzare: lo accumulo
-                                    $return_val[] = array('q' => $acc_val['q'], 'v' => $acc_val['v'],
-                                        'q_g' => $giacenza['q_g'], 'v_g' => $giacenza['v_g']);
+                                    $return_val[] = array('q' => $acc_val['q'], 'v' => $acc_val['v'],'q_g' => round($giacenza['q_g'],5), 'v_g' => $giacenza['v_g']);
                                 }
                                 unset($accumulatore[$k]);
                             }
@@ -737,11 +724,10 @@ class magazzForm extends GAzieForm {
                         $accumulatore = array_reverse($accumulatore);
                         // esco dal loop ma potrebbe accadere che i carichi non erano sufficienti a coprire lo scarico
                         if ($r['quanti'] > 0) { // e' il movimento che voglio valorizzare: lo accumulo
-                            $giacenza['q_g']-=$r['quanti'];
-                            $giacenza['v_g']-=0;
+                            $giacenza['q_g'] -= $r['quanti'];
+                            $giacenza['v_g'] = 0;
                             if ($r['id_mov'] == $id_mov) { // e' il movimento che voglio valorizzare: lo accumulo
-                                $return_val[] = array('q' => -$r['quanti'], 'v' => 0,
-                                    'q_g' => $giacenza['q_g'], 'v_g' => 0);
+                                $return_val[] = array('q' => -$r['quanti'], 'v' => 0,'q_g' => round($giacenza['q_g'],5), 'v_g' => 0);
                             }
                         }
                     }

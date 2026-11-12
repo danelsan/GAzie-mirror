@@ -28,7 +28,6 @@ $lm = new lotmag;
 $admin_aziend = checkAdmin();
 $gForm = new magazzForm;
 $msg = '';
-$tot_val_giac = 0;
 if (!isset($_POST['ritorno'])) { //al primo accesso allo script
     $_POST['ritorno'] = $_SERVER['HTTP_REFERER'];
     $form['date_Y'] = date("Y");
@@ -83,7 +82,6 @@ if (!isset($_POST['ritorno'])) { //al primo accesso allo script
           $form['chk_on' . $r['codice']] = '';
           $form['a'][$r['codice']]['class'] = 'danger';
         }
-        $tot_val_giac+=$magval['v_g'];
       }
     }
 } else { //nelle  successive entrate
@@ -152,7 +150,6 @@ if (!isset($_POST['ritorno'])) { //al primo accesso allo script
             $form['chk_on' . $r['codice']] = '';
             $form['a'][$r['codice']]['class'] = 'danger';
           }
-          $tot_val_giac+=$magval['v_g'];
         }
 
       }
@@ -214,8 +211,6 @@ if (!isset($_POST['ritorno'])) { //al primo accesso allo script
                     }
                 }
             }
-            // Calcolo totale valore giacenza
-            $tot_val_giac += $form['a'][$ka]['v_g'];
           }
         }
       }
@@ -471,14 +466,11 @@ if (!empty($msg)) {
 ?>
     <thead>
       <tr>
-        <th class="FacetFieldCaptionTD"><a href="export_inventory_stock.php" class="btn btn-default btn-xs">Esporta</a></th>
         <th class="FacetFieldCaptionTD"><?php echo $script_transl['code']; ?></th>
         <th class="FacetFieldCaptionTD"><?php echo $script_transl['descri']; ?></th>
         <th class="FacetFieldCaptionTD"><?php echo $script_transl['mu']; ?></th>
         <th class="FacetFieldCaptionTD"><?php echo $script_transl['v_a']; ?></th>
-        <th class="FacetFieldCaptionTD" align="right"><?php echo $script_transl['v_r']; ?></th>
         <th class="FacetFieldCaptionTD"><?php echo $script_transl['g_a']; ?></th>
-        <th class="FacetFieldCaptionTD" align="right"><?php echo $script_transl['g_r']; ?></th>
         <th class="FacetFieldCaptionTD"><?php echo $script_transl['g_v']; ?></th>
       </tr>
     </thead>
@@ -496,14 +488,6 @@ if (isset($form['a'])) {
 ?>
       <tr>
         <td><input type="hidden" value="<?php echo $v['g_d']; ?>" name="a[<?php echo $k; ?>][g_d]" />
-<?php
-      if ($ctrl_cm == 0) {
-?>
-        <a href="javascript:void(0);" class="checkAll all btn btn-default btn-xs" title="<?php echo $script_transl['selall']; ?>"><i class="glyphicon glyphicon-unchecked"></i></a>
-				<a href="javascript:void(0);" class="invertSelection btn btn-default btn-xs" title="<?php echo $script_transl['invsel']; ?>"><i class="glyphicon glyphicon-refresh"></i></a>
-<?php
-      }
-?>
         </td>
         <td class="FacetFieldCaptionTD" colspan="8" align="left"><span <?php echo $cm_tooltip; ?>><?php echo $v['i_g'] . ' - ' . $v['g_d'] ?></span>
         </td>
@@ -512,54 +496,13 @@ if (isset($form['a'])) {
     }
 ?>
       <tr class="<?php echo $v['class']; ?>">
-        <td class="FacetFieldCaptionTD" align="center">
-          <input type="hidden" value="<?php echo $v['i_a']; ?>" name="a[<?php echo $k; ?>][i_a]" />
-          <input type="hidden" value="<?php echo $v['class']; ?>" name="a[<?php echo $k; ?>][class]" />
-          <input type="hidden" value="<?php echo $v['i_g']; ?>" name="a[<?php echo $k; ?>][i_g]" />
-          <input type="hidden" value="<?php echo $v['g_d']; ?>" name="a[<?php echo $k; ?>][g_d]" />
-          <input type="hidden" value="<?php echo $v['i_d']; ?>" name="a[<?php echo $k; ?>][i_d]" />
-          <input type="hidden" value="<?php echo $v['i_l']; ?>" name="a[<?php echo $k; ?>][i_l]" />
-          <input type="hidden" value="<?php echo $v['i_u']; ?>" name="a[<?php echo $k; ?>][i_u]" />
-          <input type="hidden" value="<?php echo $v['v_a']; ?>" name="a[<?php echo $k; ?>][v_a]" />
-          <input type="hidden" value="<?php echo $v['v_r']; ?>" name="a[<?php echo $k; ?>][v_r]" />
-          <input type="hidden" value="<?php echo $v['g_a']; ?>" name="a[<?php echo $k; ?>][g_a]" />
-          <input type="hidden" value="<?php echo $v['v_g']; ?>" name="a[<?php echo $k; ?>][v_g]" />
-          <input class="jq_chk" name="chk<?php echo $k; ?>" <?php echo $form['chk_on' . $k]; ?>  type="checkbox" />
-		</td>
     <td align="left"><span <?php echo $tooltip; ?>><a class="btn btn-default btn-xs" href="./admin_artico.php?codice=<?php echo $k; ?>" target="_blank"><?php echo $k; ?></a></span><span class="pull-right"><a class="btn btn-xs btn-info" href="select_schart.php?di=0101<?= (date('Y')-10).'&df='.date('dmY').'&id='.$k ?>" target="_blank"><i class="glyphicon glyphicon-list"></i></span></a></td>
 <?php
 echo '<td align="left"><span ' . $tooltip . '>' . $v['i_d'] . '</span></td>
       <td align="center">' . $v['i_u'] . '</td>
       <td align="right">' . gaz_format_quantity($v['v_a'], 0, $admin_aziend['decimal_price']) . '</td>
-      <td align="right">
-        <input id="vac' . $k . '" name="vac' . $k . '" ' . $form['vac_on' . $k] . ' onClick="toggle(\'vac' . $k . '\', \'a[' . $k . '][v_r]\')" type="checkbox" />
-        <input type="text" style="text-align:right" onchange="document.maschera.chk' . $k . '.checked=true" id="a[' . $k . '][v_r]" name="a[' . $k . '][v_r]" value="' . gaz_format_quantity($v['v_r'], 0, $admin_aziend['decimal_price']) . '" disabled="disabled" /></td>
       <td class="FacetFieldCaptionTD" align="right">' . gaz_format_quantity($v['g_a'], 0, $admin_aziend['decimal_quantity']) . '</td>
-      <td align="right">';
-		if ($v['i_l']>=1 && $v['g_r']>0){ // se articolo con lotti ...
-			echo '<div id="lotContent'.$k.'" class="col-xs-6">';
-        if (isset($v['lotRestPost']) && count($v['lotRestPost'])>=1){
-          $totReal=0.00;
-          $classTot='bg-danger';
-        } else {
-          $v['lotRestPost']=[];
-          $totReal=$v['g_r'];
-          $classTot='bg-default';
-        };
-        foreach( $v['lotRestPost'] as $kl => $vl ) {
-            $totReal += $vl['g_r'];
-            echo '<p class="bg-warning">ID '. $kl . ' reale:'.$vl['g_r'].'</p><input type="hidden" value="'. $vl['g_r']. '" id="lotRestPost'.$kl.'" name="lotRestPost'.$kl.'">';
-        }
-        $form['a'][$k]['g_r'] = $totReal;
-        echo '</div><button type="button" class="btn btn-default" style="padding: 0px 0px 0px 5px;"  title="Articolo con lotti: modifica per singoli lotti"><a class="inputLotmagRest" codart="'.$k.'"><div style="text-align:right; padding: 3px; cursor:pointer; border:1px;"><i class="glyphicon glyphicon-tag"></i><span class="'.$classTot.'" id="totReal'.$k.'">
-			' . $totReal . '</span></div></a></button>
-			<input type="hidden" name="a[' . $k . '][g_r]" value="' . $totReal . '"/>';
-		} else {
-			echo '<input type="text" style="text-align:right" onchange="document.maschera.chk' . $k . '.checked=true" class="artnormal" name="a[' . $k . '][g_r]" value="' . $v['g_r'] . '">';
-		}
-		echo '
-		</td>
-		<td  align="right">' . gaz_format_number($v['v_g']) . '</td>
+      <td align="right">' . gaz_format_number($v['v_g']) . '</td>
 		</tr>';
       $ctrl_cm = $v['i_g'];
       $elem_n++;
@@ -567,105 +510,15 @@ echo '<td align="left"><span ' . $tooltip . '>' . $v['i_d'] . '</span></td>
   echo '		<tr>
   				<td colspan="2" class="FacetFieldCaptionTD">
 				</td>
-				<td align="center" colspan="6" class="FacetFieldCaptionTD">
-					<input type="submit" class="btn btn-warning" name="preview" id="btnpreview" value="' . $script_transl['view'].'" />
+				<td align="center" colspan="3" class="FacetFieldCaptionTD">
+          <a href="export_inventory_stock.php" class="btn btn-default btn-xs">Esporta</a>
 				</td>
-				<td align="right" class="bg-primary">Totale ' . gaz_format_number($tot_val_giac) . '</td>
+				<td align="center" colspan="3" class="FacetFieldCaptionTD">
+					<input type="submit" class="btn btn-warning" name="pdf" id="pdf" value="' . $script_transl['print'].'" />
+				</td>
 			</tr>';
   if (isset($_POST['preview']) && empty($msg)) { // e' possibile confermare, non i sono errori formali
-      echo '	</table></div><div class="table-responsive">
-	 			<table class="Tmiddle table-striped">
-				<tr>
-	 					<td colspan="8" class="FacetFormHeaderFont"><span class="text-danger">' . $script_transl['preview_title'] . '</span></td>
-				</tr>
-				<tr>
-	 					<td class="FacetFieldCaptionTD">Causale</td>
-					<td class="FacetFieldCaptionTD">' . $script_transl['code'] . '</td>
-					<td class="FacetFieldCaptionTD">' . $script_transl['descri'] . '</td>
-					<td class="FacetFieldCaptionTD">' . $script_transl['mu'] . '</td>
-					<td class="FacetFieldCaptionTD" align="right">' . $script_transl['load'] . '</td>
-					<td class="FacetFieldCaptionTD" align="right">' . $script_transl['unload'] . '</td>
-					<td class="FacetFieldCaptionTD" align="right">' . $script_transl['v_r'] . '</td>
-					<td class="FacetFieldCaptionTD">' . $script_transl['value'] . '</td>
-				</tr>';
-      foreach ($form['a'] as $k => $v) { // ciclo delle singole righe (a)
-          if ($form['chk_on' . $k] == ' checked ') {   // e' un rigo da movimentare
-              $load = '';
-              $unload = '';
-              if (isset($v['lotRestPost'])&&count($v['lotRestPost'])>=1) { // ci sono lotti stornati
-                  foreach( $v['lotRestPost'] as $kl => $vl ) {
-                      if ($vl['g_a'] > $vl['g_r']) { // senza lotti giacenza reale minore -scarico
-                          // devo fare prima uno storno per scaricare
-                          $mq = $vl['g_a'] - $vl['g_r'];
-                          echo '		<tr>
-		 				<td>98-' . $cau98['descri'] . ' lotto: '.$vl['ide'].'</td>
-						<td align="left">' . $k . '</td>
-						<td align="left">' . $v['i_d'] . '</td>
-						<td align="left">' . $v['i_u'] . '</td>
-						<td></td>
-						<td align="right">' . gaz_format_quantity($mq, 0, $admin_aziend['decimal_quantity']) . '</td>
-						<td align="right">' . $v['v_r'] . '</td>
-						<td align="right">' . gaz_format_number($v['v_r'] * $mq) . '</td>
-                          </tr>';
-                      } elseif ($vl['g_a'] < $vl['g_r']) { // senza lotti giacenza reale maggiore carico
-                          // devo fare prima uno storno per caricare
-                          $mq = $vl['g_r'] - $vl['g_a'];
-                          echo '		<tr>
-		 				<td>98-' . $cau98['descri'] . ' lotto: '.$vl['ide'].'</td>
-						<td align="left">' . $k . '</td>
-						<td align="left">' . $v['i_d'] . '</td>
-						<td align="left">' . $v['i_u'] . '</td>
-						<td align="right">' . gaz_format_quantity($mq, 0, $admin_aziend['decimal_quantity']) . '</td>
-						<td></td>
-						<td align="right">' . $v['v_r'] . '</td>
-						<td align="right">' . gaz_format_number($v['v_r'] * $mq) . '</td>
-                          </tr>';
-                      }
-                  }
-              } elseif ($v['g_a'] > $v['g_r']) { // senza lotti giacenza reale minore -scarico
-                  // devo fare prima uno storno per scaricare
-                  $mq = floatval($v['g_a']) - floatval($v['g_r']);
-                  echo '		<tr>
-		 				<td>98-' . $cau98['descri'] . '</td>
-						<td align="left">' . $k . '</td>
-						<td align="left">' . $v['i_d'] . '</td>
-						<td align="left">' . $v['i_u'] . '</td>
-						<td></td>
-						<td align="right">' . gaz_format_quantity($mq, 0, $admin_aziend['decimal_quantity']) . '</td>
-						<td align="right">' . $v['v_r'] . '</td>
-						<td align="right">' . gaz_format_number($v['v_r'] * $mq) . '</td>
-					</tr>';
-              } elseif ($v['g_a'] < $v['g_r']) { // senza lotti giacenza reale maggiore carico
-                  // devo fare prima uno storno per caricare
-                  $mq = floatval($v['g_r']) - floatval($v['g_a']);
-                  echo '		<tr>
-		 				<td>98-' . $cau98['descri'] . '</td>
-						<td align="left">' . $k . '</td>
-						<td align="left">' . $v['i_d'] . '</td>
-						<td align="left">' . $v['i_u'] . '</td>
-						<td align="right">' . gaz_format_quantity($mq, 0, $admin_aziend['decimal_quantity']) . '</td>
-						<td></td>
-						<td align="right">' . $v['v_r'] . '</td>
-						<td align="right">' . gaz_format_number($v['v_r'] * $mq) . '</td>
-					</tr>';
-              }
-              echo '		<tr>
-						<td>99-' . $cau99['descri'] . '</td>
-						<td align="left">' . $k . '</td>
-						<td align="left">' . $v['i_d'] . '</td>
-						<td align="left">' . $v['i_u'] . '</td>
-						<td align="right">' . $v['g_r'] . '</td>
-						<td></td>
-						<td align="right">' . $v['v_r'] . '</td>
-						<td align="right">' . gaz_format_number(floatval($v['v_r']) * floatval($v['g_r'])) . '</td>
-					</tr>';
-          }
-      }
-      echo '		<tr>
-	 					<td align="right" colspan="8" class="text-center">
-						<input class="btn btn-warning" type="submit" name="insert" id="is_preview" value="' . $script_transl['submit'] . '">
-					</td>
-				</tr>';
+
   }
 } else {
   echo '		<tr>
@@ -675,12 +528,6 @@ echo '<td align="left"><span ' . $tooltip . '>' . $v['i_d'] . '</span></td>
 ?>
 </tbody>
 </table></div>
-<div style="display: none;" id="inputLotmagRest" title="Giacenza singoli lotti al <?php echo $form['date_D'].'-'.$form['date_M'].'-'.$form['date_Y']; ?>">
-    <span id="lot_datref" datref="<?php echo $form['date_Y'].'-'.$form['date_M'].'-'.$form['date_D']; ?>" ></span>
-    <p><b>Articolo: </b><span class="ui-state-highlight" id="lot_codart"></span> Lotti:</p>
-    <div id="content_lots">
-    </div>
-</div>
 </form>
 <?php
 require("../../library/include/footer.php");

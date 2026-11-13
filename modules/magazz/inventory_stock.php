@@ -44,6 +44,45 @@ if (!isset($_POST['ritorno'])) { //al primo accesso allo script
     $form['catmer'] = intval($_POST['catmer']);
 }
 $data = getInventoryData($form['datref'],$form["catmer"],$admin_aziend['decimal_price']);
+
+if (isset($_POST['export'])) {
+  $acc=[];
+  foreach ($data as $k => $v) {
+    if (count($acc)==0) {
+      $acc[0] = ['Codice', 'Descrizione articolo', 'U.M.', 'Valore attuale', 'Giacenza', 'Valore giacenza'];
+    }
+    $acc[$k][0] = $k;
+    $acc[$k][1] = $v['i_d'];
+    $acc[$k][2] = $v['i_u'];
+    $acc[$k][3] = $v['v_a'];
+    $acc[$k][4] = $v['g_a'];
+    $acc[$k][5] = round($v['v_g'],5);
+  }
+  $spreadsheet = new Spreadsheet();
+  $spreadsheet->setActiveSheetIndex(0);
+  $spreadsheet->getActiveSheet()->fromArray($acc);
+  $spreadsheet->getActiveSheet()->getColumnDimension('A')->setWidth(30);
+  $spreadsheet->getActiveSheet()->getColumnDimension('B')->setWidth(90);
+  $spreadsheet->getActiveSheet()->getColumnDimension('C')->setWidth(8);
+  $spreadsheet->getActiveSheet()->getColumnDimension('D')->setWidth(15);
+  $spreadsheet->getActiveSheet()->getColumnDimension('E')->setWidth(15);
+  $spreadsheet->getActiveSheet()->getColumnDimension('F')->setWidth(15);
+  $spreadsheet->getActiveSheet()->getStyle('A:B')->getAlignment()->setHorizontal('left');
+  $spreadsheet->getActiveSheet()->getStyle('C')->getAlignment()->setHorizontal('center');
+  $spreadsheet->getActiveSheet()->getStyle('D:F')->getAlignment()->setHorizontal('right');
+  $highestColumn = $spreadsheet->getActiveSheet()->getHighestColumn();
+  $spreadsheet->getActiveSheet()->getStyle('A1:' . $highestColumn . '1' )->getFont()->setBold(true);
+  //mime type
+  header('Content-Type: application/vnd.ms-excel');
+  header('Content-Disposition: attachment;filename="Inventario_del_'.$form['datref'].'.xls"');
+  header('Cache-Control: max-age=0'); // no cache
+  $writer = new Xls($spreadsheet);
+  //force user to download the Excel file without writing it to server's HD
+  $writer->save('php://output');
+  exit;
+}
+
+
 require("../../library/include/header.php");
 $script_transl = HeadMain(0);
 ?>

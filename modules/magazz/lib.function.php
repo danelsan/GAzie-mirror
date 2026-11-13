@@ -1245,40 +1245,40 @@ function getInventoryData($datref,$catmer,$decimal_price) {
   $result = gaz_dbi_dyn_query($gTables['artico'] . '.*, ' . $gTables['catmer'] . '.descri AS descat,' . $gTables['catmer'] . '.annota AS anncat', $gTables['artico'] . ' LEFT JOIN ' . $gTables['catmer'] . ' ON catmer = ' . $gTables['catmer'] . '.codice',$where, 'catmer ASC, ' . $gTables['artico'] . '.codice ASC');
   $return = false;
   if ($result) {
-    // Imposto totale valore giacenza by DF
     $data=[];
     while ($r = gaz_dbi_fetch_array($result)) {
-      $mv = $magazz->getStockValue(false, addslashes($r['codice']), gaz_format_date($datref,true), null, $decimal_price);
+      $codart = $r['codice'];
+      $mv = $magazz->getStockValue(false, addslashes($codart), gaz_format_date($datref,true), null, $decimal_price);
       $magval = array_pop($mv);
       $magval=(is_numeric($magval))?['q_g'=>0,'v_g'=>0,'v'=>0]:$magval;
       if (isset($magval['q_g']) && round($magval['q_g'],6) == "-0"){ // Antonio Germani - se si crea erroneamente un numero esponenziale negativo forzo la quantità a zero
         $magval['q_g']=0;
       }
-      $data[$r['codice']]['i_d'] = $r['descri'];
-      $data[$r['codice']]['i_l'] = $r['lot_or_serial'];
-      $data[$r['codice']]['i_u'] = $r['unimis'];
-      $data[$r['codice']]['v_a'] = $magval['v'];
-      $data[$r['codice']]['v_r'] = $magval['v'];
-      $data[$r['codice']]['i_a'] = $r['annota'];
-      $data[$r['codice']]['i_g'] = $r['catmer'];
-      $data[$r['codice']]['g_d'] = $r['descat'];
-      $data[$r['codice']]['g_a'] = $magval['q_g'];
-      $data[$r['codice']]['g_r'] = $magval['q_g'];
-      $data[$r['codice']]['v_g'] = $magval['v_g'];
-      $data[$r['codice']]['lotRestPost']=[];
-      $data[$r['codice']]['class'] = 'info';
+      $data[$codart]['i_d'] = $r['descri'];
+      $data[$codart]['i_l'] = $r['lot_or_serial'];
+      $data[$codart]['i_u'] = $r['unimis'];
+      $data[$codart]['v_a'] = $magval['v'];
+      $data[$codart]['v_r'] = $magval['v'];
+      $data[$codart]['i_a'] = $r['annota'];
+      $data[$codart]['i_g'] = $r['catmer'];
+      $data[$codart]['g_d'] = $r['descat'];
+      $data[$codart]['g_a'] = $magval['q_g'];
+      $data[$codart]['g_r'] = $magval['q_g'];
+      $data[$codart]['v_g'] = $magval['v_g'];
+      $data[$codart]['lotRestPost']=[];
+      $data[$codart]['class'] = 'info';
       if ($magval['q_g'] < 0) { // giacenza inferiore a 0
-        $data[$r['codice']]['class'] = 'danger';
+        $data[$codart]['class'] = 'danger';
       } elseif ($magval['q_g'] > 0) { //
-        $data[$r['codice']]['class'] = 'success';
+        $data[$codart]['class'] = 'success';
         if ($magval['q_g']<=$r['scorta']){
-          $data[$r['codice']]['class'] = 'warning';
+          $data[$codart]['class'] = 'warning';
         }
       } elseif ( !isset($magval['q']) && ( $r['movimentabile'] == '' || $r['movimentabile'] == 'S' ) ) { // è un articolo mai movimentato e non posto fuori magazzino, potrei essere al primo inventario
-        $data[$r['codice']]['class'] = 'default';
-        $data[$r['codice']]['v_r'] = $r['preacq'];
+        $data[$codart]['class'] = 'default';
+        $data[$codart]['v_r'] = $r['preacq'];
       } else { // giacenza = 0
-        $data[$r['codice']]['class'] = 'danger';
+        $data[$codart]['class'] = 'danger';
       }
     }
     $return = $data;

@@ -23,6 +23,71 @@
  --------------------------------------------------------------------------
 */
 require("../../library/include/datlib.inc.php");
-require("../../library/export/export_csv.php");
 $admin_aziend=checkAdmin();
-$gForm = new magazzForm;
+$datref = substr($_GET['dr'],0,10);
+$catmer = intval($_GET['cm']);
+$cmsel = $catmer < 100 ? ' per '.gaz_dbi_get_row($gTables['catmer'], 'codice', $catmer)['descri'] : '';
+$title = array('luogo_data'=>$admin_aziend['citspe'].", lì ".date('m-d-Y'),
+               'title'=>'Inventario al '.$datref.$cmsel,
+               'hile'=>array(array('lun' => 28,'nam'=>'Codice'),
+                             array('lun' => 83,'nam'=>'Descrizione articolo'),
+                             array('lun' => 10,'nam'=>'U.M.'),
+                             array('lun' => 24,'nam'=>'Valore attuale'),
+                             array('lun' => 24,'nam'=>'Giacenza'),
+                             array('lun' => 24,'nam'=>'Valore giacenza')
+                             )
+              );
+require('../../config/templates/report_template.php');
+
+$pdf = new Report_template();
+$pdf->setVars($admin_aziend,$title,1);
+$pdf->setFooterMargin(20);
+$pdf->setTopMargin(43);
+$pdf->AddPage();
+$data = getInventoryData($datref,$catmer,$admin_aziend['decimal_price']);
+if (isset($data)) {
+  $rf=false;
+  $nr=0;
+  $pdf->SetFillColor(238,238,238);
+  $totq_g = 0;
+  $totv_g = 0;
+  $ctrl_cm = 0;
+  $pdf->SetFont('helvetica','',7);
+  foreach ($data as $k => $v) {
+    $rf=$nr%2;
+    if ($ctrl_cm <> $v['i_g']) {
+      $pdf->SetFont('helvetica','B',8);
+      if ($ctrl_cm > 0) {
+        $pdf->Cell(145,5,' TOTALE ',1,0,'R',$rf);
+        $pdf->Cell(24,5,gaz_format_quantity($totq_g, 1, $admin_aziend['decimal_quantity']),1,0,'R',$rf);
+        $pdf->Cell(24,5,gaz_format_number($totv_g),1,1,'R',$rf);
+        $totq_g = 0;
+        $totv_g = 0;
+        $pdf->AddPage();
+      }
+      $cm = gaz_dbi_get_row($gTables['catmer'], 'codice', $v['i_g']);
+      $pdf->Cell(193,5,$cm['codice'].' - '.$cm['descri'],1,1,'',$rf);
+      $nr++;
+      $rf=$nr%2;
+      $pdf->SetFont('helvetica','',7);
+    }
+    $pdf->Cell(28,4,$k,'LTR',0,'',$rf,'',1);
+    $pdf->Cell(83,4,$v['i_d'],'TR',0,'',$rf,'',1);
+    $pdf->Cell(10,4,$v['i_u'],'TR',0,'C',$rf);
+    $va =  $v['v_a'] >= 0.00001 ? gaz_format_quantity($v['v_a'], 0, $admin_aziend['decimal_price']) : '';
+    $pdf->Cell(24,4,$va,'TR',0,'R',$rf);
+    $pdf->Cell(24,4,gaz_format_quantity($v['g_a'], 1, $admin_aziend['decimal_quantity']),'TR',0,'R',$rf);
+    $pdf->Cell(24,4,gaz_format_number($v['v_g']),'TR',1,'R',$rf);
+    $totq_g += $v['g_a'];
+    $totv_g += $v['v_g'];
+    $ctrl_cm = $v['i_g'];
+    $nr++;
+  }
+  $pdf->SetFont('helvetica','B',8);
+  $pdf->Cell(145,5,' TOTALE ',1,0,'R',$rf);
+  $pdf->Cell(24,5,gaz_format_quantity($totq_g, 1, $admin_aziend['decimal_quantity']),1,0,'R',$rf);
+  $pdf->Cell(24,5,gaz_format_number($totv_g),1,1,'R',$rf);
+
+}
+$pdf->Output();
+?>

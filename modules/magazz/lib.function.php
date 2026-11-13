@@ -942,7 +942,7 @@ class magazzForm extends GAzieForm {
       // restituisce un array con tre indici 'tot' il totale su tutti i magazzini,'val' il valore del magazzino se passato come referenza, altrimenti sarà false, e un array con i valori degli altri magazzini e indice gli id degli altri magazzini, se non passato di tutti
       global $gTables;
       $where = "artico = '".$item_code."' AND caumag <= 99 AND datreg <= '".$date_ref."'";
-      $orderby = "datreg ASC, id_mov ASC"; //ordino in base alle date
+      $orderby = "datreg ASC, operat DESC, id_mov ASC"; //ordino in base alle date
       $acc=['tot'=>0,'val'=>false,'oth'=>[]];
       $rs_movmag = gaz_dbi_dyn_query("operat,id_warehouse,quanti", $gTables['movmag'],$where,$orderby);
       while ($r = gaz_dbi_fetch_array($rs_movmag)){
@@ -1235,6 +1235,55 @@ function getLastSianDay(){ // restituisce la data nel formato aaaa-mm-gg dell'ul
 			}
 		}
 	return $uldtfile ;
+}
+
+function getInventoryData($datref,$catmer,$decimal_price) {
+  global $gTables;
+  $magazz = new magazzForm();
+  $where = $catmer == 100 ? "" : "catmer = " . $catmer. " AND " ;
+  $where .= "(" . $gTables['artico'] . ".good_or_service = 0 OR ". $gTables['artico'] . ".good_or_service = 2 ) AND " . $gTables['artico'] . ".id_assets = 0";
+  $result = gaz_dbi_dyn_query($gTables['artico'] . '.*, ' . $gTables['catmer'] . '.descri AS descat,' . $gTables['catmer'] . '.annota AS anncat', $gTables['artico'] . ' LEFT JOIN ' . $gTables['catmer'] . ' ON catmer = ' . $gTables['catmer'] . '.codice',$where, 'catmer ASC, ' . $gTables['artico'] . '.codice ASC');
+  $return = false;
+  if ($result) {
+    // Imposto totale valore giacenza by DF
+    $data=[];
+    while ($r = gaz_dbi_fetch_array($result)) {
+      $mv = $magazz->getStockValue(false, addslashes($r['codice']), gaz_format_date($datref,true), null, $decimal_price);
+      $magval = array_pop($mv);
+      $magval=(is_numeric($magval))?['q_g'=>0,'v_g'=>0,'v'=>0]:$magval;
+      if (isset($magval['q_g']) && round($magval['q_g'],6) == "-0"){ // Antonio Germani - se si crea erroneamente un numero esponenziale negativo forzo la quantità a zero
+        $magval['q_g']=0;
+      }
+      $data[$r['codice']]['i_d'] = $r['descri'];
+      $data[$r['codice']]['i_l'] = $r['lot_or_serial'];
+      $data[$r['codice']]['i_u'] = $r['unimis'];
+      $data[$r['codice']]['v_a'] = $magval['v'];
+      $data[$r['codice']]['v_r'] = $magval['v'];
+      $data[$r['codice']]['i_a'] = $r['annota'];
+      $data[$r['codice']]['i_g'] = $r['catmer'];
+      $data[$r['codice']]['g_d'] = $r['descat'];
+      $data[$r['codice']]['g_a'] = $magval['q_g'];
+      $data[$r['codice']]['g_r'] = $magval['q_g'];
+      $data[$r['codice']]['v_g'] = $magval['v_g'];
+      $data[$r['codice']]['lotRestPost']=[];
+      $data[$r['codice']]['class'] = 'info';
+      if ($magval['q_g'] < 0) { // giacenza inferiore a 0
+        $data[$r['codice']]['class'] = 'danger';
+      } elseif ($magval['q_g'] > 0) { //
+        $data[$r['codice']]['class'] = 'success';
+        if ($magval['q_g']<=$r['scorta']){
+          $data[$r['codice']]['class'] = 'warning';
+        }
+      } elseif ( !isset($magval['q']) && ( $r['movimentabile'] == '' || $r['movimentabile'] == 'S' ) ) { // è un articolo mai movimentato e non posto fuori magazzino, potrei essere al primo inventario
+        $data[$r['codice']]['class'] = 'default';
+        $data[$r['codice']]['v_r'] = $r['preacq'];
+      } else { // giacenza = 0
+        $data[$r['codice']]['class'] = 'danger';
+      }
+    }
+    $return = $data;
+  }
+  return $return;
 }
 
 ?>

@@ -23,11 +23,10 @@
   --------------------------------------------------------------------------
  */
 require("../../library/include/datlib.inc.php");
-require("../vendit/lib.function.php");
+//require("../vendit/lib.function.php");
 $admin_aziend = checkAdmin();
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xls;
-$lotmag = new lotmag;
 $gForm = new magazzForm;
 $msg = '';
 if (!isset($_POST['ritorno'])) { //al primo accesso allo script
@@ -44,53 +43,7 @@ if (!isset($_POST['ritorno'])) { //al primo accesso allo script
     $form['datref'] = substr($_POST['datref'],0,10);
     $form['catmer'] = intval($_POST['catmer']);
 }
-
-$where = empty($form['catmer']) ? "" : "catmer = " . $form["catmer"]. " AND " ;
-$where .= "(" . $gTables['artico'] . ".good_or_service = 0 OR ". $gTables['artico'] . ".good_or_service = 2 ) AND " . $gTables['artico'] . ".id_assets = 0";
-$result = gaz_dbi_dyn_query($gTables['artico'] . '.*, ' . $gTables['catmer'] . '.descri AS descat,' . $gTables['catmer'] . '.annota AS anncat', $gTables['artico'] . ' LEFT JOIN ' . $gTables['catmer'] . ' ON catmer = ' . $gTables['catmer'] . '.codice', $where, 'catmer ASC, ' . $gTables['artico'] . '.codice ASC');
-
-if ($result) {
-  // Imposto totale valore giacenza by DF
-  while ($r = gaz_dbi_fetch_array($result)) {
-    $mv = $gForm->getStockValue(false, addslashes($r['codice']), gaz_format_date($form['datref'],true), null, $admin_aziend['decimal_price']);
-    $magval = array_pop($mv);
-    $magval=(is_numeric($magval))?['q_g'=>0,'v_g'=>0,'v'=>0]:$magval;
-    if (isset($magval['q_g']) && round($magval['q_g'],6) == "-0"){ // Antonio Germani - se si crea erroneamente un numero esponenziale negativo forzo la quantità a zero
-      $magval['q_g']=0;
-    }
-    $data[$r['codice']]['i_d'] = $r['descri'];
-    $data[$r['codice']]['i_l'] = $r['lot_or_serial'];
-    $data[$r['codice']]['i_u'] = $r['unimis'];
-    $data[$r['codice']]['v_a'] = $magval['v'];
-    $data[$r['codice']]['v_r'] = $magval['v'];
-    $data[$r['codice']]['i_a'] = $r['annota'];
-    $data[$r['codice']]['i_g'] = $r['catmer'];
-    $data[$r['codice']]['g_d'] = $r['descat'];
-    $data[$r['codice']]['g_a'] = $magval['q_g'];
-    $data[$r['codice']]['g_r'] = $magval['q_g'];
-    $data[$r['codice']]['v_g'] = $magval['v_g'];
-    $data[$r['codice']]['lotRestPost']=[];
-    $data[$r['codice']]['class'] = 'info';
-    if ($magval['q_g'] < 0) { // giacenza inferiore a 0
-      $form['chk_on' . $r['codice']] = ' checked ';
-      $data[$r['codice']]['class'] = 'danger';
-    } elseif ($magval['q_g'] > 0) { //
-      $form['chk_on' . $r['codice']] = ' checked ';
-      $data[$r['codice']]['class'] = 'success';
-      if ($magval['q_g']<=$r['scorta']){
-        $data[$r['codice']]['class'] = 'warning';
-      }
-    } elseif ( !isset($magval['q']) && ( $r['movimentabile'] == '' || $r['movimentabile'] == 'S' ) ) { // è un articolo mai movimentato e non posto fuori magazzino, potrei essere al primo inventario
-      $form['chk_on' . $r['codice']] = ' checked ';
-      $data[$r['codice']]['class'] = 'default';
-      $data[$r['codice']]['v_r'] = $r['preacq']; // propongo il prezzo d'acquisto in anagrafica articolo
-    } else { // giacenza = 0
-      $form['chk_on' . $r['codice']] = '';
-      $data[$r['codice']]['class'] = 'danger';
-    }
-  }
-}
-
+$data = getInventoryData($form['datref'],$form["catmer"],$admin_aziend['decimal_price']);
 require("../../library/include/header.php");
 $script_transl = HeadMain(0);
 ?>
@@ -120,6 +73,13 @@ function printPdf(urlPrintDoc){
 <form method="POST" name="maschera">
 	<input type="hidden" name="hidden_req" value="" />
 	<input type="hidden" name="ritorno" value="<?php echo $_POST['ritorno']; ?>" />
+  <div class="framePdf panel panel-success" style="display: none; position: absolute; left: 5%; top: 100px">
+    <div class="col-lg-12">
+      <div class="col-xs-11"><h4><?php echo $script_transl['print']; ?></h4></div>
+      <div class="col-xs-1"><h4><button type="button" id="closePdf"><i class="glyphicon glyphicon-remove"></i></button></h4></div>
+    </div>
+    <iframe id="framePdf"  style="height: 100%; width: 100%" src=""></iframe>
+  </div>
   <div align="center" class="FacetFormHeaderFont">
 <?php
 echo ucfirst($script_transl['title']) . ' ' . $script_transl['del'];
@@ -188,7 +148,7 @@ $gForm->selectFromDB('catmer', 'catmer', 'codice', $form['catmer'], false, false
 	<div class="row col-xs-12">
 		<?php
     echo '<div class="col-xs-12 col-md-6 text-center"><input class="btn btn-info" type="submit" name="export" value="Esporta in formato XLS"></div>';
-		echo '<div class="col-xs-12 col-md-6 text-center"><a class="btn btn-warning" title="Stampa documento PDF" style="cursor:pointer;" onclick="printPdf(\'print_inventory.php?dr='. $form['datref'] ."')\">".$script_transl['print'].$script_transl['title']." <i class=\"glyphicon glyphicon-print\" ></i></a></div>";
+		echo '<div class="col-xs-12 col-md-6 text-center"><a class="btn btn-warning" title="Stampa documento PDF" style="cursor:pointer;" onclick="printPdf(\'print_inventory.php?dr='. $form['datref']."&cm=".$form['catmer']."')\">".$script_transl['print'].$script_transl['title']." <i class=\"glyphicon glyphicon-print\" ></i></a></div>";
 		?>
 	</div>
  </div>

@@ -348,18 +348,16 @@ echo "<br>3)&nbsp;";
 $gForm->variousSelect("ordine3", $script_transl['alternativeOrdineStampa'], $form['ordine3'],'',false,'refresh');
 echo "</td>\n";
 echo "</tr>\n";
-
-/*scelta se stampa compatta*/
 echo "<tr>\n";
 echo "\t<td class=\"FacetFieldCaptionTD\">" . $script_transl['tipoStampa'] . " </td><td class=\"FacetDataTD\" colspan=\"2\">\n";
 $gForm->variousSelect("tipoStampa", $script_transl['alternativeTipoStampa'], $form['tipoStampa'],'',false,'refresh');
 echo "</td>\n";
 echo "</tr>\n";
-
-/** fine modifica FP */
+// bottoni operazioni esporta / stampa
+$form['art_fin'] = $form['art_fin'] == 0 ? $form['art_ini'] : $form['art_fin'] ;
+$ref = 'li='.$form['listino'].'&ai='.$form['art_ini'].'&af='.$form['art_fin'].'&ci='.$form['cm_ini'].'&cf='.$form['cm_fin'].'&ds='.date("dmY", $utsexe).'fo='.$form['id_anagra'].'&fn='.$form['search']['id_anagra'].'&o1='.$form['ordine1'].'&o2='.$form['ordine2'].'&o3='.$form['ordine3'].'&ts='.$form['tipoStampa'];
 echo "\t<tr class=\"FacetFieldCaptionTD\">\n";
 echo '<td align="right"><input class="btn btn-info" type="submit" name="export" value="Esporta XLS">';
-$ref = 'li='.$form['listino'].'&ai='.$form['art_ini'].'&af='.$form['art_fin'].'&ci='.$form['cm_ini'].'&cf='.$form['cm_fin'].'&ds='.date("dmY", $utsexe).'fo='.$form['id_anagra'].'&fn='.$form['search']['id_anagra'].'&o1='.$form['ordine1'].'&o2='.$form['ordine2'].'&o3='.$form['ordine3'].'&ts='.$form['tipoStampa'];
 echo '<td align="center"><a class="btn btn-warning" title="Stampa con PDF" style="cursor:pointer;" onclick="printPdf(\'stampa_listin.php?'. $ref.'\')" \> <i class="fa fa-file-pdf-o"></i> '.$script_transl['print'].' <i class="glyphicon glyphicon-print" ></i></a>';
 echo "\t </td>\n";
 echo "\t </tr>\n";

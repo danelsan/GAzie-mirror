@@ -175,7 +175,6 @@ switch ($_GET['ts']) {
 		  /* Modifico il layout della tabella, grassetto corsivo per categoria merceologica e codice articolo */
 		  $pdf->SetFont('helvetica', 'BI', 9);
 		  if ($row["catmer"] <> $ctrlcatmer) {
-        gaz_set_time_limit(30);
         $pdf->SetFillColor(hexdec(substr($admin_aziend['colore'], 0, 2)), hexdec(substr($admin_aziend['colore'], 2, 2)), hexdec(substr($admin_aziend['colore'], 4, 2)));
         /* Riga della categoria merceologica impostata a tutta larghezza */
         $pdf->Cell(190, 4, 'Categoria Merceologica ' . $row['codcat'] . ' = ' . $row['descat'], 1, 0, 'L', 1);
@@ -183,7 +182,7 @@ switch ($_GET['ts']) {
         $pdf->Cell(25, 4, 'Prezzo', 1, 0, 'C', true);
         $pdf->Cell(25, 4, 'Esistenza', 1, 0, 'C', true);
         $pdf->Cell(15, 4, '% I.V.A.', 1, 1, 'C', true);
-        $pdf->SetFillColor(240,240,240);
+        $pdf->SetFillColor(235,235,235);
         $rf = false;
 		  }
 		  $pdf->SetFont('helvetica', '', 9);
@@ -275,7 +274,7 @@ switch ($_GET['ts']) {
 					   'hile'=>array(array('lun' => 30,'nam'=>'Codice'),
 									 array('lun' => 85,'nam'=>'Descrizione'),
 									 array('lun' => 15,'nam'=>'U.M.'),
-									 array('lun' => 25,'nam'=>'Prezzo'),
+									 array('lun' => 35,'nam'=>'Prezzo IVA esclusa'),
 									 array('lun' => 25,'nam'=>'Pz.Confezione')
 									 )
 					);
@@ -284,12 +283,12 @@ switch ($_GET['ts']) {
 		$pdf = new Report_template();
 		$pdf->setVars($admin_aziend,$title);
 		$pdf->setAuthor($admin_aziend['ragso1'].' '.$_SESSION['user_name']);
-		$pdf->setTitle($title['title']);
+		//$pdf->setTitle($title);
 		$pdf->SetTopMargin(39);
 		$pdf->setFooterMargin(10);
 		$pdf->setLeftMargin(10);
 		$pdf->AddPage();
-		$pdf->SetFillColor(hexdec(substr($admin_aziend['colore'],0,2)),hexdec(substr($admin_aziend['colore'],2,2)),hexdec(substr($admin_aziend['colore'],4,2)));
+		$pdf->SetFillColor(235,235,235);
 		$ctrlcatmer=0;
 		while ($row = gaz_dbi_fetch_array($result)) {
 			   $pdf->SetFont('helvetica','',10);
@@ -317,34 +316,37 @@ switch ($_GET['ts']) {
         $price = $row['preve1'];
 			  }
 			  if ($row["catmer"] <> $ctrlcatmer) {
-				gaz_set_time_limit (30);
-				$pdf->Cell(180,3,'',0,1);
-			    $pdf->SetFont('helvetica','B',11);
-				$pdf->Cell(180,5,$row['descat'],0,1);
-			    $pdf->SetFont('helvetica','',10);
-				if ($primapag) {
-					$primapag=0;
-				} else {
-				    $pdf->SetFont('helvetica','',9);
-					$pdf->Cell(30,4,'Codice',1,0,'C',1);
-					$pdf->Cell(85,4,'Descrizione',1,0,'C',1);
-					$pdf->Cell(15,4,'U.M.',1,0,'C',1);
-					$pdf->Cell(25,4,'Prezzo',1,0,'C',1);
-					$pdf->Cell(25,4,'Pz.Confezione',1,1,'C',1);
-					$pdf->SetFont('helvetica','',10);
-				}
+          $pdf->SetFillColor(hexdec(substr($admin_aziend['colore'], 0, 2)), hexdec(substr($admin_aziend['colore'], 2, 2)), hexdec(substr($admin_aziend['colore'], 4, 2)));
+          $pdf->Cell(180,3,'',0,1);
+            $pdf->SetFont('helvetica','B',11);
+          $pdf->Cell(180,5,$row['descat'],0,1);
+            $pdf->SetFont('helvetica','',10);
+          if ($primapag) {
+            $primapag=0;
+          } else {
+              $pdf->SetFont('helvetica','',9);
+            $pdf->Cell(30,4,'Codice',1,0,'C',1);
+            $pdf->Cell(85,4,'Descrizione',1,0,'C',1);
+            $pdf->Cell(15,4,'U.M.',1,0,'C',1);
+            $pdf->Cell(35,4,'Prezzo IVA escl',1,0,'C',1);
+            $pdf->Cell(25,4,'Pz.Confezione',1,1,'C',1);
+            $pdf->SetFont('helvetica','',10);
+          }
+          $pdf->SetFillColor(235,235,235);
+          $rf = false;
 			  }
-			    $pdf->SetFont('helvetica','',10);
-			  $pdf->Cell(30,5,$row['codart'],1,0,'L',0,'',1);
-			  $pdf->Cell(85,5,$row['desart'],1,0,'L',0,'',1);
-			  $pdf->Cell(15,5,$row['unimis'],1,0,'C',0,'',1);
-			  $pdf->Cell(25,5,number_format($price,$admin_aziend['decimal_price'],',','.'),1,0,'R',0,'',1);
+		    $pdf->SetFont('helvetica','',10);
+			  $pdf->Cell(30,5,$row['codart'],1,0,'L',$rf,'',1);
+			  $pdf->Cell(85,5,$row['desart'],1,0,'L',$rf,'',1);
+			  $pdf->Cell(15,5,$row['unimis'],1,0,'C',$rf,'',1);
+			  $pdf->Cell(35,5,number_format($price,$admin_aziend['decimal_price'],',','.'),1,0,'R',$rf,'',1);
 			  if ($row['pack_units']>0) {
-				  $pdf->Cell(25,5,$row['pack_units'],1,1,'C',0,'',1);
+				  $pdf->Cell(25,5,$row['pack_units'],1,1,'C',$rf,'',1);
 			  } else {
-				  $pdf->Cell(25,5,'1',1,1,'C',0,'',1);
+				  $pdf->Cell(25,5,'1',1,1,'C',$rf,'',1);
 			  }
 			  $ctrlcatmer=$row["catmer"];
+        $rf = !$rf;
 		}
 	break;
   case '3': // Stampa verticale (con confezioni e iva compresa)
@@ -353,7 +355,7 @@ switch ($_GET['ts']) {
 					   'hile'=>array(array('lun' => 30,'nam'=>'Codice'),
 									 array('lun' => 85,'nam'=>'Descrizione'),
 									 array('lun' => 15,'nam'=>'U.M.'),
-									 array('lun' => 25,'nam'=>'Prezzo'),
+									 array('lun' => 35,'nam'=>'Prezzo IVA compresa'),
 									 array('lun' => 25,'nam'=>'Pz.Confezione')
 									 )
 					);
@@ -362,16 +364,16 @@ switch ($_GET['ts']) {
 		$pdf = new Report_template();
 		$pdf->setVars($admin_aziend,$title);
 		$pdf->setAuthor($admin_aziend['ragso1'].' '.$_SESSION['user_name']);
-		$pdf->setTitle($title['title']);
+		//$pdf->setTitle($title['title']);
 		$pdf->SetTopMargin(39);
 		$pdf->setFooterMargin(10);
 		$pdf->setLeftMargin(10);
 		$pdf->AddPage();
-		$pdf->SetFillColor(hexdec(substr($admin_aziend['colore'],0,2)),hexdec(substr($admin_aziend['colore'],2,2)),hexdec(substr($admin_aziend['colore'],4,2)));
+		$pdf->SetFillColor(235,235,235);
 		$ctrlcatmer=0;
 		while ($row = gaz_dbi_fetch_array($result)) {
-			   $pdf->SetFont('helvetica','',10);
-			   switch($_GET['li']) {
+			  $pdf->SetFont('helvetica','',10);
+			  switch($_GET['li']) {
 				case '0':
 				$price = $row['preacq'];
 				break;
@@ -395,36 +397,39 @@ switch ($_GET['ts']) {
         $price = $row['preve1'];
 			  }
 			  if ($row["catmer"] <> $ctrlcatmer) {
-				gaz_set_time_limit (30);
-				$pdf->Cell(180,3,'',0,1);
-			    $pdf->SetFont('helvetica','B',11);
-				$pdf->Cell(180,5,$row['descat'],0,1);
-			    $pdf->SetFont('helvetica','',10);
-				if ($primapag) {
-					$primapag=0;
-				} else {
-				    $pdf->SetFont('helvetica','',9);
-					$pdf->Cell(30,4,'Codice',1,0,'C',1);
-					$pdf->Cell(85,4,'Descrizione',1,0,'C',1);
-					$pdf->Cell(15,4,'U.M.',1,0,'C',1);
-					$pdf->Cell(25,4,'Prezzo',1,0,'C',1);
-					$pdf->Cell(25,4,'Pz.Confezione',1,1,'C',1);
-					$pdf->SetFont('helvetica','',10);
-				}
+          $pdf->SetFillColor(hexdec(substr($admin_aziend['colore'], 0, 2)), hexdec(substr($admin_aziend['colore'], 2, 2)), hexdec(substr($admin_aziend['colore'], 4, 2)));
+          $pdf->Cell(180,3,'',0,1);
+          $pdf->SetFont('helvetica','B',11);
+          $pdf->Cell(180,5,$row['descat'],0,1);
+          $pdf->SetFont('helvetica','',10);
+          if ($primapag) {
+            $primapag=0;
+          } else {
+            $pdf->SetFont('helvetica','',9);
+            $pdf->Cell(30,4,'Codice',1,0,'C',1);
+            $pdf->Cell(85,4,'Descrizione',1,0,'C',1);
+            $pdf->Cell(15,4,'U.M.',1,0,'C',1);
+            $pdf->Cell(35,4,'Prezzo IVA compresa',1,0,'C',1,'',1);
+            $pdf->Cell(25,4,'Pz.Confezione',1,1,'C',1);
+            $pdf->SetFont('helvetica','',10);
+          }
+          $pdf->SetFillColor(235,235,235);
+          $rf = false;
 			  }
-			    $pdf->SetFont('helvetica','',10);
-			  $pdf->Cell(30,5,$row['codart'],1,0,'L',0,'',1);
-			  $pdf->Cell(85,5,$row['desart'],1,0,'L',0,'',1);
-			  $pdf->Cell(15,5,$row['unimis'],1,0,'C',0,'',1);
+		    $pdf->SetFont('helvetica','',10);
+			  $pdf->Cell(30,5,$row['codart'],1,0,'L',$rf,'',1);
+			  $pdf->Cell(85,5,$row['desart'],1,0,'L',$rf,'',1);
+			  $pdf->Cell(15,5,$row['unimis'],1,0,'C',$rf,'',1);
         $price=$price*(1-$row['sconto']/100);
         $price=$price*(1+$row['aliquo']/100);
-			  $pdf->Cell(25,5,number_format($price,$admin_aziend['decimal_price'],',','.'),1,0,'R',0,'',1);
+			  $pdf->Cell(35,5,number_format($price,$admin_aziend['decimal_price'],',','.'),1,0,'R',$rf,'',1);
 			  if ($row['pack_units']>0) {
-				  $pdf->Cell(25,5,$row['pack_units'],1,1,'C',0,'',1);
+				  $pdf->Cell(25,5,$row['pack_units'],1,1,'C',$rf,'',1);
 			  } else {
-				  $pdf->Cell(25,5,'1',1,1,'C',0,'',1);
+				  $pdf->Cell(25,5,'1',1,1,'C',$rf,'',1);
 			  }
 			  $ctrlcatmer=$row["catmer"];
+        $rf = !$rf;
 		}
 	break;
 }

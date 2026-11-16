@@ -9,6 +9,8 @@ UPDATE `gaz_menu_script` SET `trans_code`='ORDVEN' WHERE `link`='admin_broven.ph
 UPDATE `gaz_menu_script` SET `trans_code`='PREVEN' WHERE `link`='admin_broven.php?Insert&tipdoc=VPR';
 UPDATE `gaz_menu_script` SET `trans_code`='ORDACQ' WHERE `link`='admin_broacq.php?tipdoc=AOR';
 UPDATE `gaz_menu_script` SET `trans_code`='PREACQ' WHERE `link`='admin_broacq.php?tipdoc=APR';
+ALTER TABLE `gaz_menu_script`	ADD COLUMN `status` BOOLEAN NULL DEFAULT (1) COMMENT '1=enabled, 0=disabled' AFTER `weight`;
+ALTER TABLE `gaz_menu_module`	ADD COLUMN `status` BOOLEAN NULL DEFAULT (1) COMMENT '1=enabled, 0=disabled' AFTER `weight`;
 CREATE TABLE IF NOT EXISTS `gaz_api_token` ( `id` INT NOT NULL AUTO_INCREMENT, `adminid` VARCHAR(20) NOT NULL,`nome` VARCHAR(60) NOT NULL DEFAULT '', `token_hash` CHAR(64) NOT NULL, `created` DATETIME NOT NULL, `expires` DATETIME NOT NULL, `revoked` TINYINT NOT NULL DEFAULT 0, `last_used` DATETIME DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `token_hash` (`token_hash`));
 ALTER TABLE `gaz_breadcrumb` COMMENT='Tabella utilizzata dai widget della dashboard personalizzate dai singoli utenti (exec_mode=2), per la personalizzazione delle ricerche globali - global_search (exec_mode=5), per la memorizzazione delle voci di menù preferite ', ADD INDEX (`file`);
 INSERT INTO `gaz_breadcrumb` (`exec_mode`,`codice_aziend`,`adminid`,`file`,`titolo`)
@@ -32,6 +34,10 @@ FROM `gaz_aziend` a,`gaz_admin` u;
 INSERT INTO `gaz_breadcrumb` (`exec_mode`,`codice_aziend`,`adminid`,`file`,`titolo`)
 SELECT 5,a.codice,u.user_name,'produzioni','Produzioni/commesse'
 FROM `gaz_aziend` a,`gaz_admin` u;
+CREATE TABLE IF NOT EXISTS `gaz_menu_custom_data` (`id` int unsigned NOT NULL AUTO_INCREMENT, `id_menu_module` int unsigned NOT NULL, `id_menu_script` int unsigned NOT NULL COMMENT 'Se zero riferito ad un menù di livello 2 (module)', `link` varchar(255) NOT NULL DEFAULT '', `label` varchar(100) NOT NULL DEFAULT '', `descri` varchar(1000) NOT NULL, `custom_field` text  COMMENT 'Riferimenti generici utilizzabili sui moduli. Normalmente in formato json: {"nome_modulo":{"nome_variabile":{"valore_variabile": {}}}}', `lang_id` int NOT NULL, PRIMARY KEY (`id`) USING BTREE, KEY `table_name_ref` (`id_menu_module`) USING BTREE, KEY `id_ref` (`id_menu_script`) USING BTREE, KEY `code_ref` (`link`) USING BTREE) ENGINE=MyISAM COMMENT='Tabella utilizzabile sia per le traduzioni delle voci menù che per la personalizzazione delle stesse. Prevale rispetto ai dati contenuti nei files menu.italian.php dei vari moduli.';
+UPDATE `gaz_languages` SET `description`='Lingua' WHERE `lang_id`=1;
+UPDATE `gaz_languages` SET `description`='Language' WHERE `lang_id`=2;
+UPDATE `gaz_languages` SET `description`='Idioma' WHERE `lang_id`=3;
 -- START_WHILE ( questo e' un tag che serve per istruire install.php ad INIZIARE ad eseguire le query seguenti su tutte le aziende dell'installazione)
 SET @adminid_existsXXX = ( SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'gaz_XXXrigbro' AND COLUMN_NAME = 'adminid');
 SET @adminid_queryXXX = IF(@adminid_existsXXX = 0,  "ALTER TABLE `gaz_XXXrigbro` ADD COLUMN `adminid` VARCHAR(20) NOT NULL AFTER `status`","SELECT 1");

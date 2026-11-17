@@ -27,33 +27,60 @@ require("../../library/include/datlib.inc.php");
 $admin_aziend = checkAdmin(9);
 $gForm = new GAzieForm();
 
+function coloreChiaroDaStringa(string $stringa): string {
+  $hash = md5($stringa);
+  $r = hexdec(substr($hash, 0, 2));
+  $g = hexdec(substr($hash, 2, 2));
+  $b = hexdec(substr($hash, 4, 2));
+  $r = 205 + ($r % 41);
+  $g = 205 + ($g % 41);
+  $b = 205 + ($b % 41);
+  return sprintf("#%02x%02x%02x", $r, $g, $b);
+}
+
 function getMenuData($lang_id) {
   global $gTables;
   $lang = gaz_dbi_get_row($gTables['languages'],'lang_id',$lang_id);
   $data = [];
-  $rsm1 = gaz_dbi_dyn_query("*", $gTables['module'],'1','weight ASC');
+  $rsm1 = gaz_dbi_dyn_query("*", $gTables['module'],'id >= 2','weight ASC');
   while ($m1 = gaz_dbi_fetch_assoc($rsm1)) {
     // prendo i files degli script php ad eccezione di quelli delle funzioni, dei menu e delle lingue
     $data[$m1['name']]['scripts'] = [];
     $files = glob('../'.$m1['name'].'/*.php');
-    $patterns ='/\/docume|\/search|\/lang|\/lib|\/delete|\/ajax|\/rec_|\/get_|\/menu|\/sync/';
+    $patterns ='/\/docume|\/search|\/lang|\/lib|\/delete|\/ajax|\/rec_|\/get_|\/menu|\/send|\/sync|\/dash|\/invsta/';
     foreach ($files as $rf) {
       $bnrf = basename($rf);
-      if ( $bnrf == 'menu.'.strtolower($lang['title_native']).'.php') {
+      if ( $bnrf == 'menu.'.strtolower($lang['title_native']).'.php') { // quando incontro quello relativo al menu della lingua sotto modifica mi carico i suoi valori che poi andrò a valorizzare sulla chiave file_menu
         require($rf);
         $data[$m1['name']]['file_menu'] = $transl[$m1['name']];
-        //var_dump($data[$m1['name']]);
       }
-      if (preg_match($patterns,$rf)) continue;
+      if (preg_match($patterns,$rf)  || !str_contains($bnrf, '_') ) continue;
       $data[$m1['name']]['scripts'][] = $bnrf;
     }
     $data[$m1['name']]['m1'] = $m1;
     $rsm2 = gaz_dbi_dyn_query("*", $gTables['menu_module'],'id_module = '.$m1['id'],'weight ASC');
     while ($m2 = gaz_dbi_fetch_assoc($rsm2)) {
-      $data[$m1['name']]['m2'][$m2['id']] = $m2;
-      $rsm3 = gaz_dbi_dyn_query("*", $gTables['menu_script'],'id_menu = '.$m2['id'],'weight ASC');
+      $m2id = $m2['id'];
+      unset($m2['id']);
+      $m2['file_label'] = $transl[$m1['name']]['m2'][$m2['translate_key']][1];
+      $m2['file_title'] = $transl[$m1['name']]['m2'][$m2['translate_key']][0];
+      $m2['module_name'] = $m1['name'];
+      $m2['url_script_basename'] = parse_url($m2['link'],PHP_URL_PATH);
+      $m2['id_menu_module'] = $m2id;
+      $m2['id_menu_script'] = 0; // per distinguere un menù di secondo livello da uno di terzo che sarà > 0
+      $data[$m1['name']]['db_menu'][] = $m2;
+      $rsm3 = gaz_dbi_dyn_query("*", $gTables['menu_script'],'id_menu = '.$m2id,'weight ASC');
       while ($m3 = gaz_dbi_fetch_assoc($rsm3)) {
-        $data[$m1['name']]['m2'][$m2['id']]['m3'][$m3['id']] = $m3;
+        $m3['file_label'] = $transl[$m1['name']]['m3'][$m3['translate_key']][1];
+        $m3['file_title'] = $transl[$m1['name']]['m3'][$m3['translate_key']][0];
+        $m3['module_name'] = $m1['name'];
+        $m3['url_script_basename'] = parse_url($m3['link'],PHP_URL_PATH);
+        $m3['id_module'] = $m1['id'];
+        $m3['id_menu_module'] = $m2id;
+        $m3['id_menu_script'] = $m3['id'];
+        unset($m3['id']);
+        unset($m3['id_menu']);
+        $data[$m1['name']]['db_menu'][] = $m3;
       }
     }
   }
@@ -84,47 +111,131 @@ if (isset($_GET['modifica']) && isset($mine[(int) $_GET['modifica']])) {
 }
 
 require("../../library/include/header.php");
-$script_transl = HeadMain(0,['html-svg-connect/jquery.html-svg-connect']);
-$svg_conn=[];
-$svg_conn['db_content']=[];
-$svg_conn['dir_content']=[];
+$script_transl = HeadMain();
 ?>
+<style>
+.item {
+  background: #eee;
+  transition: background 0.2s;
+}
+.item.evidenziato {
+  background: #ffeb3b; /* Giallo evidenziatore */
+}
+/* Sblocca lo sticky dentro il contenitore principale di AdminLTE 3 */
+html body .wrapper {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+h4.card-title {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+}
+/* Rende il box fluido lungo l'intera altezza della riga */
+.sticky-box-adminlte {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 70px; /* Regolare in base all'altezza della navbar */
+  z-index: 100;
+}
+@media (min-width: 768px) {
+  .sticky-box-adminlte {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 70px;
+    z-index: 100;
+  }
+}
+.table > tbody > tr > td.right-box {
+  padding: 0px;
+  font-size: 11px;
+}
+
+</style>
 <form method="POST" name="form">
 <input type="hidden" name="hidden_req" value="<?= $form['hidden_req'] ?>" />
-<div class="panel panel-primary">
-  <div class="panel-body">
+    <h4>Come funziona la modifica del menù</h4>
+    <ul>
+      <li><b>Aggiunta voce:</b> ----------------</li>
+      <li><b>Modifica voce:</b> -------------.</li>
+      <li><b>Elimina voce:</b> -------------.</li>
+      <li><b>Ripristina default:</b> ---------------.</li>
+    </ul>
+<div class="container-fluid">
     <div class="text-center"><b>
     <?php
     $lang = gaz_dbi_get_row($gTables['languages'],'lang_id',$form['lang_id']);
     echo $lang['description'].': </b>';
     $gForm->selectLanguage('lang_id', $form['lang_id'],false,'lang-select','refresh_language');
     ?>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-striped">
-      <?php
+    </b></div>
+
+
+    <?php
       $menu_data = getMenuData($form['lang_id']);
       foreach ($menu_data as $k1 => $v1) {
-        //var_dump($v1['scripts']);
-      ?>
-        <tr>
-          <td class="text-center text-info"><h4><?= $v1['file_menu']['name'] ?></h4></td>
-          <td></td>
-        </tr>
+        $bgcol=coloreChiaroDaStringa($k1);
+        ?>
+        <!-- ricorsivo COPPIE Tabella + Riquadro -->
+        <div class="row align-items-start mb-5">
+        <!-- Colonna Sinistra: Tabella lunga con molte righe -->
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header">
+              <h4 class="card-title " <?= 'style="background-color: '.$bgcol.';"' ?>><img src="../<?= $k1.'/'.$k1 ?>.svg" height=40 > <?= $v1['file_menu']['name'] ?></h4>
+            </div>
+            <div class="card-body p-0">
+            <ul>
+        <?php
+        $nr_sc = count($v1['scripts'])-1;
+        $nr_db = count($v1['db_menu'])-1;
+        //$max_r = max($nr_sc,$nr_db);
+        $prev_id_script = 9999;
+        for ($i = 0; $i <= $nr_db; $i++) {
+          $id_script = $v1['db_menu'][$i]['id_menu_script'];
+          //var_dump($v1['db_menu'][$i]);
+          $name_script = substr($v1['db_menu'][$i]['url_script_basename'],0,-4);
+          if ( $id_script == 0 && $prev_id_script == 9999 ){
+            // primo menu livello 2
+            echo '<li><span class="item" data-category="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span></li><ul>';
+          } else if ( $id_script == 0 ) {
+            // successivi livello 2 - chiudo e riapro ul
+            echo '</ul><li><span class="item" data-category="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span></li><ul>';
+          } else {
+            // menu livello 3
+            echo '<li><span class="item" data-category="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span></li>';
+          }
+          $prev_id_script = $id_script;
+        }
+        ?>
+            </ul>
+            </ul>
+            </div>
+          </div>
+        </div>
+        <!-- Colonna Destra: funziona con sticky -->
+        <div class="col-md-6 sticky-box-adminlte">
+          <div class="card card-primary">
+            <div class="card-header">
+              <h4 class="card-title" <?= 'style="background-color: '.$bgcol.';"' ?>>Directory: modules/<?= $k1 ?></h4>
+            </div>
+            <div class="card-body">
+              <table class="table table-striped">
+        <?php
+        for ($j = 0; $j <= $nr_sc; $j++) {
+          if ($j % 3 == 0) { echo '<tr>'; }
+          echo '<td class="item right-box" data-category="'.$k1.substr($v1['scripts'][$j],0,-4).'">'.$v1['scripts'][$j].'</td>';
+          if (($j+1) % 3 == 0 || $j == $nr_sc) { echo '</tr>'; }
+        }
+        ?>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div><!-- FINE ricorsivo COPPIE Tabella + Riquadro -->
       <?php
       }
       ?>
-      </table>
-    </div>
-    <br>
-    <br>
-    <h4>Come funziona il menù</h4>
-    <ul>
-      <li><b>Aggiunta voce:</b> cliccando sul bottone per aggiunta voce appare una nuova riga con i campi da valorizzare.</li>
-      <li><b>Ripristina default:</b> viene preso dalla voce del menu. Il nome è limitato a 60 caratteri.</li>
-      <li><b>Modifica voce:</b>  passando il mouse si vede il nome completo.</li>
-    </ul>
-  </div>
 </div>
 </form>
 <script>
@@ -147,23 +258,17 @@ $(function () {
       location.reload();
     }
   });
-<?php
-echo
-' $("#svgContainer").HTMLSVGconnect({
-      strokeWidth: 2,
-      paths: [';
-    $offset=32;
-    foreach($svg_conn['db_content'] as $vdb){
-        echo ' { start: "#pm'.$vdb['id_tes'].'", end: "#mc'.$vdb['id_tes'].'", stroke: "'.$vdb['stroke'].'", orientation: "vertical", offset: '.$offset.' },';
-        $offset += 2;
-    }
-    foreach($svg_conn['dir_content'] as $vdir){
-        echo ' { start: "#'.$vdir['row_cl'].'", end: "#mc'.$vdir['id_tes'].'", stroke: "'.$vdir['stroke'].'", orientation: "vertical", offset: '.$offset.' },';
-        $offset += 2;
-    }
-echo ']
-  });';
-?>
+
+  $('.item').mouseenter(function() {
+    var cat = $(this).attr('data-category');
+    // Trova tutti gli elementi con lo stesso data-category e aggiungi la classe
+    $('.item[data-category="' + cat + '"]').addClass('evidenziato');
+  }).mouseleave(function() {
+    var cat = $(this).attr('data-category');
+    // Rimuovi la classe quando il mouse esce
+    $('.item[data-category="' + cat + '"]').removeClass('evidenziato');
+  });
+
 });
 </script>
 <?php

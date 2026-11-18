@@ -114,13 +114,6 @@ require("../../library/include/header.php");
 $script_transl = HeadMain();
 ?>
 <style>
-.item {
-  background: #eee;
-  transition: background 0.2s;
-}
-.item.evidenziato {
-  background: #ffeb3b; /* Giallo evidenziatore */
-}
 /* Sblocca lo sticky dentro il contenitore principale di AdminLTE 3 */
 html body .wrapper {
   overflow-x: clip !important;
@@ -150,6 +143,12 @@ h4.card-title {
   padding: 0px;
   font-size: 11px;
 }
+.item {
+  transition: background 0.2s;
+}
+.item.evidenziato {
+  background: #ffeb3b88; /* Giallo evidenziatore */
+}
 
 </style>
 <form method="POST" name="form">
@@ -176,16 +175,13 @@ h4.card-title {
       foreach ($menu_data as $k1 => $v1) {
         $bgcol=coloreChiaroDaStringa($k1);
         ?>
-        <!-- ricorsivo COPPIE Tabella + Riquadro -->
         <div class="row align-items-start mb-5">
-        <!-- Colonna Sinistra: Tabella lunga con molte righe -->
         <div class="col-md-6">
           <div class="card">
             <div class="card-header">
-              <h4 class="card-title " <?= 'style="background-color: '.$bgcol.';"' ?>><img src="../<?= $k1.'/'.$k1 ?>.svg" height=40 > <?= $v1['file_menu']['name'] ?></h4>
+              <h4 class="card-title " <?= 'style="background-color: '.$bgcol.'; color: #000;"' ?>><img src="../<?= $k1.'/'.$k1 ?>.svg" height=40 > <?= $v1['file_menu']['name'] ?></h4>
             </div>
             <div class="card-body p-0">
-            <ul>
         <?php
         $nr_sc = count($v1['scripts'])-1;
         $nr_db = count($v1['db_menu'])-1;
@@ -195,36 +191,37 @@ h4.card-title {
           $id_script = $v1['db_menu'][$i]['id_menu_script'];
           //var_dump($v1['db_menu'][$i]);
           $name_script = substr($v1['db_menu'][$i]['url_script_basename'],0,-4);
+          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'"><span class="item" script-connector="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <a class="btn btn-xs btn-edit" href="" > <i class="glyphicon glyphicon-edit"></i></a>';
           if ( $id_script == 0 && $prev_id_script == 9999 ){
             // primo menu livello 2
-            echo '<li><span class="item" data-category="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span></li><ul>';
-          } else if ( $id_script == 0 ) {
+            echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul class="lista-modulo">'.$elem_li."<ul>\n";
+          } else if ( $id_script < 1 ) {
             // successivi livello 2 - chiudo e riapro ul
-            echo '</ul><li><span class="item" data-category="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span></li><ul>';
+            echo "</ul></li>\n".$elem_li."<ul>\n";
           } else {
             // menu livello 3
-            echo '<li><span class="item" data-category="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span></li>';
+            echo $elem_li."</li>";
           }
           $prev_id_script = $id_script;
         }
         ?>
-            </ul>
-            </ul>
+                </li>
+              </ul>
+              <!-- FINE SPECCHIETTO ORDINABILE-->
             </div>
           </div>
         </div>
-        <!-- Colonna Destra: funziona con sticky -->
         <div class="col-md-6 sticky-box-adminlte">
           <div class="card card-primary">
             <div class="card-header">
-              <h4 class="card-title" <?= 'style="background-color: '.$bgcol.';"' ?>>Directory: modules/<?= $k1 ?></h4>
+              <h4 class="card-title" <?= 'style="background-color: '.$bgcol.'; color: #000;"' ?>>Directory: modules/<?= $k1 ?></h4>
             </div>
             <div class="card-body">
-              <table class="table table-striped">
+              <table class="table" style="background-color:  background-color: rgba(128, 128, 128, 0.35);">
         <?php
         for ($j = 0; $j <= $nr_sc; $j++) {
           if ($j % 3 == 0) { echo '<tr>'; }
-          echo '<td class="item right-box" data-category="'.$k1.substr($v1['scripts'][$j],0,-4).'">'.$v1['scripts'][$j].'</td>';
+          echo '<td class="item right-box" script-connector="'.$k1.substr($v1['scripts'][$j],0,-4).'">'.$v1['scripts'][$j].'</td>';
           if (($j+1) % 3 == 0 || $j == $nr_sc) { echo '</tr>'; }
         }
         ?>
@@ -232,7 +229,7 @@ h4.card-title {
             </div>
           </div>
         </div>
-      </div><!-- FINE ricorsivo COPPIE Tabella + Riquadro -->
+      </div>
       <?php
       }
       ?>
@@ -240,34 +237,92 @@ h4.card-title {
 </form>
 <script>
 $(function () {
-  var modeval = $('#mode').val();
-  // ordine dei preferiti: al rilascio di una riga salvo il nuovo ordine, che poi vale anche per la barra laterale
-  $('#gz-fav-sort').sortable({
-    cancel: 'input, button, a, select',
-    helper: function (e, tr) {
-      var $original = tr.children();
-      var $helper = tr.clone();
-      $helper.children().each(function (index) {
-        $(this).width($original.eq(index).width());
-      });
-      return $helper;
+
+  $('.item').mouseenter(function() {
+    var cat = $(this).attr('script-connector');
+    // Trova tutti gli elementi con lo stesso script-connector e aggiungi la classe
+    $('.item[script-connector="' + cat + '"]').addClass('evidenziato');
+  }).mouseleave(function() {
+    var cat = $(this).attr('script-connector');
+    // Rimuovi la classe quando il mouse esce
+    $('.item[script-connector="' + cat + '"]').removeClass('evidenziato');
+  });
+
+  // 1. Drag & drop per i m2
+  $(".lista-modulo").sortable({
+    items: "> li",
+    tolerance: "pointer",
+    cursor: "grabbing",
+    placeholder: "ui-state-highlight",
+
+    start: function(event, ui) {
+      $(this).find("> li > ul").hide();
+      $(this).sortable("refreshPositions");
     },
-    update: function () {
-      var order = $('#gz-fav-sort > tr').map(function () { return $(this).data('link'); }).get();
-      $.post('theme_favorites.php', {action: 'riordina', order: JSON.stringify(order), mode: modeval});
-      location.reload();
+
+    stop: function(event, ui) {
+      $(this).find("> li > ul").show();
+    },
+
+    // Scatta solo se l'ordine dei m2 è effettivamente cambiato
+    update: function(event, ui) {
+      salvaOrdine($(this), 'm2');
     }
   });
 
-  $('.item').mouseenter(function() {
-    var cat = $(this).attr('data-category');
-    // Trova tutti gli elementi con lo stesso data-category e aggiungi la classe
-    $('.item[data-category="' + cat + '"]').addClass('evidenziato');
-  }).mouseleave(function() {
-    var cat = $(this).attr('data-category');
-    // Rimuovi la classe quando il mouse esce
-    $('.item[data-category="' + cat + '"]').removeClass('evidenziato');
+  // 2. Drag & drop per le SOTTO-VOCI m3 (isolate per riquadro)
+  $(".lista-modulo").each(function(index) {
+    var gruppoId = "gruppo-" + index;
+    var sottoliste = $(this).find("> li > ul");
+
+    sottoliste.attr("data-gruppo", gruppoId);
+
+    sottoliste.sortable({
+      items: "> li",
+      cursor: "grabbing",
+      connectWith: "ul[data-gruppo='" + gruppoId + "']",
+      tolerance: "pointer",
+
+      // Scatta quando l'ordine dei figli cambia o quando un m3 cambia m2
+      update: function(event, ui) {
+        // Evita il doppio invio AJAX quando sposti un m3 tra due m2 diversi
+        if (this === ui.item.parent()[0]) {
+          salvaOrdine($(this), 'm3');
+        }
+      }
+    });
   });
+
+  // 3. La tua funzione di salvataggio AJAX
+  function salvaOrdine(listaContainer, livello) {
+    let datiOrdine = [];
+    let parentId = (livello === 'm3') ? listaContainer.closest('li').data('id') : null;
+
+    listaContainer.children('li').each(function(index) {
+      datiOrdine.push({
+        id: $(this).data('id'),
+        posizione: index + 1,
+        parent_id: parentId
+      });
+    });
+
+    $.ajax({
+      url: 'aggiorna.php',
+      method: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify({
+        livello: livello,
+        elementi: datiOrdine
+      }),
+      success: function(risposta) {
+        console.log('Ordine salvato con successo:', risposta);
+      },
+      error: function(errore) {
+        console.error('Errore durante il salvataggio:', errore);
+        alert('Impossibile salvare il nuovo ordine.');
+      }
+    });
+  }
 
 });
 </script>

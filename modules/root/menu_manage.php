@@ -149,6 +149,17 @@ h4.card-title {
 .item.evidenziato {
   background: #ffeb3b88; /* Giallo evidenziatore */
 }
+/* Seleziona le ul dentro i li (secondo livello) */
+ul li ul {
+    min-height: 30px; /* Impedisce al contenitore di collassare a 0px */
+    padding: 5px;     /* Crea un'area interna facile da centrare */
+}
+
+/* Opzionale: evidenzia la zona quando è vuota per facilitare l'utente */
+ul li ul:empty {
+    border: 1px dashed #ccc;
+    background-color: #f9f9f9;
+}
 
 </style>
 <form method="POST" name="form">
@@ -191,10 +202,10 @@ h4.card-title {
           $id_script = $v1['db_menu'][$i]['id_menu_script'];
           //var_dump($v1['db_menu'][$i]);
           $name_script = substr($v1['db_menu'][$i]['url_script_basename'],0,-4);
-          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'"><span class="item" script-connector="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <a class="btn btn-xs btn-edit" href="" > <i class="glyphicon glyphicon-edit"></i></a>';
+          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.'  id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].'><span class="item" script-connector="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <a class="btn btn-xs btn-edit" href="" > <i class="glyphicon glyphicon-edit"></i></a>';
           if ( $id_script == 0 && $prev_id_script == 9999 ){
             // primo menu livello 2
-            echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul class="lista-modulo">'.$elem_li."<ul>\n";
+            echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul class="lista-modulo" mod="sortbox-'.$k1.'">'.$elem_li."<ul>\n";
           } else if ( $id_script < 1 ) {
             // successivi livello 2 - chiudo e riapro ul
             echo "</ul></li>\n".$elem_li."<ul>\n";
@@ -240,19 +251,18 @@ $(function () {
 
   $('.item').mouseenter(function() {
     var cat = $(this).attr('script-connector');
-    // Trova tutti gli elementi con lo stesso script-connector e aggiungi la classe
     $('.item[script-connector="' + cat + '"]').addClass('evidenziato');
   }).mouseleave(function() {
     var cat = $(this).attr('script-connector');
-    // Rimuovi la classe quando il mouse esce
     $('.item[script-connector="' + cat + '"]').removeClass('evidenziato');
   });
 
-  // 1. Drag & drop per i m2
+  // 1. Drag & drop per le voci di secondo livvello m2 (trascinabili solo all'interno del modulo stesso
   $(".lista-modulo").sortable({
     items: "> li",
     tolerance: "pointer",
     cursor: "grabbing",
+    dropOnEmpty: true,
     placeholder: "ui-state-highlight",
 
     start: function(event, ui) {
@@ -266,11 +276,13 @@ $(function () {
 
     // Scatta solo se l'ordine dei m2 è effettivamente cambiato
     update: function(event, ui) {
+      var cat = $(this).attr('script-connector');
+      $('.item[script-connector="' + cat + '"]').removeClass('evidenziato');
       salvaOrdine($(this), 'm2');
     }
   });
 
-  // 2. Drag & drop per le SOTTO-VOCI m3 (isolate per riquadro)
+  // 2. Drag & drop per le voci di terzo livello m3 (isolate per riquadro)
   $(".lista-modulo").each(function(index) {
     var gruppoId = "gruppo-" + index;
     var sottoliste = $(this).find("> li > ul");
@@ -281,11 +293,14 @@ $(function () {
       items: "> li",
       cursor: "grabbing",
       connectWith: "ul[data-gruppo='" + gruppoId + "']",
+      dropOnEmpty: true,
       tolerance: "pointer",
+      placeholder: "ui-state-highlight",
 
       // Scatta quando l'ordine dei figli cambia o quando un m3 cambia m2
       update: function(event, ui) {
-        // Evita il doppio invio AJAX quando sposti un m3 tra due m2 diversi
+        var cat = $(this).attr('script-connector');
+        $('.item[script-connector="' + cat + '"]').removeClass('evidenziato');
         if (this === ui.item.parent()[0]) {
           salvaOrdine($(this), 'm3');
         }
@@ -295,16 +310,20 @@ $(function () {
 
   // 3. La tua funzione di salvataggio AJAX
   function salvaOrdine(listaContainer, livello) {
+    var modattr = listaContainer.closest('.lista-modulo').attr('mod');
     let datiOrdine = [];
     let parentId = (livello === 'm3') ? listaContainer.closest('li').data('id') : null;
 
-    listaContainer.children('li').each(function(index) {
-      datiOrdine.push({
-        id: $(this).data('id'),
-        posizione: index + 1,
-        parent_id: parentId
-      });
-    });
+    const listaNuova = $('.lista-modulo[mod="' + modattr + '"] li').map(function() {
+        return {
+            id_menu_script: $(this).attr('id_menu_script'),
+            id_menu_module: $(this).attr('id_menu_module')
+        };
+    }).get();
+
+    console.log(listaNuova);
+    console.log(livello);
+
 
     $.ajax({
       url: 'aggiorna.php',
@@ -312,7 +331,7 @@ $(function () {
       contentType: 'application/json',
       data: JSON.stringify({
         livello: livello,
-        elementi: datiOrdine
+        elementi: listaNuova
       }),
       success: function(risposta) {
         console.log('Ordine salvato con successo:', risposta);

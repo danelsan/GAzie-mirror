@@ -24,6 +24,9 @@
 */
 require("../../library/include/datlib.inc.php");
 $admin_aziend=checkAdmin();
+require("../vendit/lib.function.php");
+$lm = new lotmag;
+
 $datref = substr($_GET['dr'],0,10);
 $catmer = intval($_GET['cm']);
 $cmsel = $catmer < 100 ? ' per '.gaz_dbi_get_row($gTables['catmer'], 'codice', $catmer)['descri'] : '';
@@ -54,6 +57,15 @@ if (isset($data)) {
   $ctrl_cm = 0;
   $pdf->SetFont('helvetica','',7);
   foreach ($data as $k => $v) {
+    $lots = [];
+    if ($v['i_l'] >= 1 && $v['g_a'] >= 0.00001 ) {  // se è un articolo con lotti o numero seriale riprendo gli eventuali post delle rimanenze dei singoli lotti
+      $lm->getAvailableLots($k,0,gaz_format_date($datref,true));
+      $lotrests = $lm->available;
+      foreach($lotrests as $kl=>$vl) {
+        $lots[] = ['id' => $vl['identifier'],'rs' => floatval($vl['rest'])];
+      }
+    }
+
     $rf=$nr%2;
     if ($ctrl_cm <> $v['i_g']) {
       $pdf->SetFont('helvetica','B',8);
@@ -78,6 +90,17 @@ if (isset($data)) {
     $pdf->Cell(24,4,$va,'TR',0,'R',$rf);
     $pdf->Cell(24,4,gaz_format_quantity($v['g_a'], 1, $admin_aziend['decimal_quantity']),'TR',0,'R',$rf);
     $pdf->Cell(24,4,gaz_format_number($v['v_g']),'TR',1,'R',$rf);
+    foreach ( $lots as $kl => $vl ) {
+      $pdf->Cell(111,4,'','LR',0,'',0,'',1);
+      if ( $kl == 0 ) {
+        $pdf->Cell(20,4,'LOTTI:','L',0,'R','',1);
+      } else {
+        $pdf->Cell(20,4,'','L',0,'',0,'',1);
+      }
+      $pdf->Cell(20,4,$vl['id'],'',0,'R');
+      $pdf->Cell(18,4,$vl['rs'],'R',0,'R');
+      $pdf->Cell(24,4,'','R',1);
+    }
     $totq_g += $v['g_a'];
     $totv_g += $v['v_g'];
     $ctrl_cm = $v['i_g'];

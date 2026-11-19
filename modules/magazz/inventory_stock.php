@@ -221,7 +221,7 @@ $gForm->selectFromDB('catmer', 'catmer', 'codice', $form['catmer'], false, false
         $totv_g += $v['v_g'];
         $ctrl_cm = $v['i_g'];
       }
-      echo '<tr><td colspan=4></td><td class="text-right">' . gaz_format_quantity($totq_g, 1, $admin_aziend['decimal_quantity']) . '</td> <td class="text-right">' . gaz_format_number($totv_g) . '</td></tr>';
+      echo '<tr><td colspan=5></td><td class="text-right">' . gaz_format_quantity($totq_g, 1, $admin_aziend['decimal_quantity']) . '</td> <td class="text-right">' . gaz_format_number($totv_g) . '</td></tr>';
       echo '</tbody></table>';
       ?>
 <div class="panel panel-info">

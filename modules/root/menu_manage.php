@@ -162,7 +162,7 @@ ul li ul:empty {
 }
 
 </style>
-<form method="POST" name="form">
+<form method="POST" name="myform">
 <input type="hidden" name="hidden_req" value="<?= $form['hidden_req'] ?>" />
     <h4>Come funziona la modifica del menù</h4>
     <ul>
@@ -205,7 +205,7 @@ ul li ul:empty {
           $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.'  id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].'><span class="item" script-connector="'.$k1.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <a class="btn btn-xs btn-edit" href="" > <i class="glyphicon glyphicon-edit"></i></a>';
           if ( $id_script == 0 && $prev_id_script == 9999 ){
             // primo menu livello 2
-            echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul class="lista-modulo" mod="sortbox-'.$k1.'">'.$elem_li."<ul>\n";
+            echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul id="sortbox-'.$k1.'" class="lista-modulo">'.$elem_li."<ul>\n";
           } else if ( $id_script < 1 ) {
             // successivi livello 2 - chiudo e riapro ul
             echo "</ul></li>\n".$elem_li."<ul>\n";
@@ -309,32 +309,39 @@ $(function () {
   });
 
   // 3. La tua funzione di salvataggio AJAX
-  function salvaOrdine(listaContainer, livello) {
-    var modattr = listaContainer.closest('.lista-modulo').attr('mod');
-    let datiOrdine = [];
-    let parentId = (livello === 'm3') ? listaContainer.closest('li').data('id') : null;
-
-    const listaNuova = $('.lista-modulo[mod="' + modattr + '"] li').map(function() {
-        return {
-            id_menu_script: $(this).attr('id_menu_script'),
-            id_menu_module: $(this).attr('id_menu_module')
-        };
-    }).get();
-
-    console.log(listaNuova);
-    console.log(livello);
-
+  function salvaOrdine(listaContainer, mode) {
+    var modattr = listaContainer.closest('.lista-modulo').attr('id');
+    let listaNuova = [];
+    if ( mode == 'm3' ) {
+      listaNuova = $('.lista-modulo[id="' + modattr + '"] li').map(function() {
+          return {
+              id_menu_script: $(this).attr('id_menu_script'),
+              id_menu_module: $(this).attr('id_menu_module')
+          };
+      }).get();
+    } else {
+      listaNuova = $('.lista-modulo[id="' + modattr + '"] li[id_menu_script="0"]').map(function() {
+          return {
+              id_menu_script: $(this).attr('id_menu_script'),
+              id_menu_module: $(this).attr('id_menu_module')
+          };
+      }).get();
+    }
+    //console.log(listaNuova);
+    //console.log(mode);
 
     $.ajax({
-      url: 'aggiorna.php',
+      url: 'menu_ajax.php',
       method: 'POST',
       contentType: 'application/json',
       data: JSON.stringify({
-        livello: livello,
+        mode: mode,
         elementi: listaNuova
       }),
       success: function(risposta) {
         console.log('Ordine salvato con successo:', risposta);
+        console.log(modattr);
+        window.location.reload();
       },
       error: function(errore) {
         console.error('Errore durante il salvataggio:', errore);

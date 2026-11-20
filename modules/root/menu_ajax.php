@@ -15,7 +15,6 @@ header('Content-Type: application/json');
 // Legge il payload JSON inviato da AJAX
 $input = file_get_contents('php://input');
 $form_data = json_decode($input, true);
-
 if (!$form_data || !isset($form_data['elem'])) {
   http_response_code(400);
   echo json_encode(['status' => 'error', 'message' => 'Dati non validi']);
@@ -31,7 +30,7 @@ try {
       //error_log(json_encode($el));
     }
   } else if ($form_data['mode'] === 'm3') { // qui non so cosa è stato spostato quindi devo riprendere tutto il menù e controllare se e cosa è cambiato paragonandolo al contenuto del db
-    $menu_module_data = getMenuData(intval($form_data['lang']))['vendit']['db_menu'];
+    $menu_module_data = getMenuData(intval($form_data['lang']))[$form_data['modname']]['db_menu'];
     $moved = [];
     $i=0;
     foreach ($menu_module_data as $k => $v) {

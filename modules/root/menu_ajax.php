@@ -61,12 +61,6 @@ try {
       // errore non può non essere stato spostato nulla
     }
 
-
-    foreach($moved as $dbv){
-     error_log (json_encode($dbv)."\n");
-    }
-    error_log (json_encode($m2_mod)."\n");
-
     // da questo momento in poi ho i dati per poter effettuare le modifiche alla/e tabella/e
     // gli intermedi tra il primo e l'ultimo dovranno fare solo degli shift tramite la colonna weight di menu_script, senza cambiare mai il riferimento a menu_module
     // il primo o l'ultimo dovrà subire una modifica a secondo che sia stato fatto un spostamento all'interno dello stesso id_menu_module oppure in un altro

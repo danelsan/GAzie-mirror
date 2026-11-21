@@ -196,7 +196,7 @@ if (!isset($_POST['Update']) && isset($_GET['Update'])) { //se e' il primo acces
 	$form['lot_or_serial']=$_POST['lot_or_serial'];
 	$form['SIAN']=$_POST['SIAN'];
 	$form['tesdoc']=$_POST['tesdoc'];
-	if (!empty($_POST['tesdoc'])) {// se c'è documento di riferimento, sovrascrivo la data impostata nel caso fosse divera
+	if (!empty($_POST['tesdoc'])) {// se c'è documento di riferimento, sovrascrivo la data impostata nel caso fosse diversa
 		$id_tes = intval($_POST['tesdoc']);
 		$testata = gaz_dbi_get_row($gTables['tesdoc'], 'id_tes', $id_tes);
 		if ($testata && !empty($testata['datemi'])) {
@@ -427,6 +427,20 @@ if (!isset($_POST['Update']) && isset($_GET['Update'])) { //se e' il primo acces
         $content = $sil -> getCont($form['recip_stocc'],$form['artico'],$prev_idmov);
         if ($content < $form['quanti']){ // se non c'è sufficiente olio nel silos selezionato
           $msg .="32+";
+        }
+      }
+      if ($form['operat']==1 && !empty($form['recip_stocc_destin'])){
+        $content = $sil -> getCont($form['recip_stocc_destin'],$form['artico'],$prev_idmov);
+        $capacita = gaz_dbi_get_row($gTables['camp_recip_stocc'], "cod_silos", $form['recip_stocc_destin'])['capacita'];
+        if (($content + $form['quanti'])>$capacita){ // se non c'è sufficiente olio nel silos selezionato per destinazione
+          $msg .="38+";
+        }
+      }
+      if ($form['operat']==1 && !empty($form['recip_stocc'])){
+        $content = $sil -> getCont($form['recip_stocc'],$form['artico'],$prev_idmov);
+        $capacita = gaz_dbi_get_row($gTables['camp_recip_stocc'], "cod_silos", $form['recip_stocc'])['capacita'];
+        if (($content + $form['quanti'])>$capacita){ // se non c'è sufficiente olio nel silos selezionato per destinazione
+          $msg .="39+";
         }
       }
       if($form['cod_operazione']==3 && (intval($form['tesdoc'])==0 || intval($form['clfoco'])==0)){
@@ -1014,7 +1028,7 @@ if ($form['SIAN']>0 && $form['operat']<>0){
 				$gForm->selectFromDB('tesdoc', 'tesdoc', 'id_tes', $form['tesdoc'], 'datemi', 1, ' - doc. n. ', 'numdoc', 'TRUE', 'col-sm-6', null, '',
 					$where,
 					FALSE, " del ", "datemi", "DESC");
-              ?>              
+              ?>
               </div>
               <?php
             }else{

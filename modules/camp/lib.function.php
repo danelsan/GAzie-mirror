@@ -130,41 +130,162 @@ class silos {
 
 			return $content ;
 	}
+	
+	// restituisce i movimenti di olio e lotti di un contenitore olio
 
-	function getMovContainer($codsil,$codart="", $excluded_movmag = 0){// restituisce i movimenti di olio e lotti di un contenitore olio
+	function getMovContainer($codsil,$codart="", $excluded_movmag = 0) {
 		global $gTables,$admin_aziend;
-		$content=[];
-		$q=0;
-		$where="recip_stocc = '".$codsil."'";
 
-		if (is_array($excluded_movmag)){
-		  $add_excl="";
-		  foreach($excluded_movmag as $each){
-			$add_excl.= " AND ".$gTables['movmag'].".id_mov <> ".intval($each);
-		  }
-		  $where=$where.$add_excl;
-		}elseif($excluded_movmag <> 0){
-			$where=$where." AND ".$gTables['movmag'].".id_mov <> ".$excluded_movmag;
-		}
+		$content = array();
+		$q = 0.0;
 
-		if (strlen($codart)>0){
-		  $where=$where." AND artico = '". $codart ."'";
-		}
-			$what=	$gTables['movmag'].".operat, ".$gTables['movmag'].".id_mov, ".$gTables['movmag'].".id_lotmag, ".$gTables['movmag'].".quanti, ".$gTables['movmag'].".id_orderman, ".$gTables['movmag'].".datdoc, ".$gTables['camp_mov_sian'].".*, ".$gTables['camp_artico'].".confezione, ".$gTables['artico'].".codice, ".$gTables['artico'].".descri, ".$gTables['artico'].".unimis";
-			$table=$gTables['camp_mov_sian']." LEFT JOIN ".$gTables['movmag']." ON ".$gTables['camp_mov_sian'].".id_movmag = ".$gTables['movmag'].".id_mov
-											LEFT JOIN ".$gTables['camp_artico']." ON ".$gTables['movmag'].".artico = ".$gTables['camp_artico'].".codice
-											LEFT JOIN ".$gTables['artico']." ON ".$gTables['movmag'].".artico = ".$gTables['artico'].".codice";
-			$ressilos=gaz_dbi_dyn_query ($what,$table,$where,$gTables['movmag'].'.datreg');
-			while ($r = gaz_dbi_fetch_array($ressilos)) {
-				if ($r['confezione']==0 && $r['id_mov']>=1 ){
-          $val=$r['quanti']*$r['operat'];
-					$q = number_format($q + $val,6);
-          $idlot=(intval($r['id_lotmag'])>0)?"-id lotto: ".$r['id_lotmag']:'';
-					$content[]=['val'=>$r['quanti']*$r['operat'],'id'=>$r['id_mov'],'cod'=>$r['codice'],'des'=>$r['descri'],'um'=>$r['unimis'],'pro'=>$q,'id_lot'=>$idlot,'datdoc'=>$r['datdoc']];
-				}
+		$codsil = trim((string)$codsil);
+		$codsilSQL = addslashes($codsil);
+
+		// Considero sia i movimenti in entrata che quelli in uscita
+		$where = "(TRIM(".$gTables['camp_mov_sian'].".recip_stocc) = '".$codsilSQL."'
+			OR TRIM(".$gTables['camp_mov_sian'].".recip_stocc_destin) = '".$codsilSQL."')";
+
+		if (is_array($excluded_movmag)) {
+			foreach ($excluded_movmag as $each) {
+				$where .= " AND ".$gTables['movmag'].".id_mov <> ".intval($each);
 			}
-			return $content ;
+		} elseif ($excluded_movmag != 0) {
+			$where .= " AND ".$gTables['movmag'].".id_mov <> ".intval($excluded_movmag);
+		}
+
+		if (strlen($codart)>0) {
+			$where .= " AND ".$gTables['movmag'].".artico = '".addslashes($codart)."'";
+		}
+
+		// Data effettiva dell'operazione SIAN
+		// Per i carichi C3 manuali utilizzo la data del documento
+		$dataSian = "CASE
+			WHEN ".$gTables['camp_mov_sian'].".cod_operazione = '3'
+			AND IFNULL(".$gTables['camp_mov_sian'].".tesdoc,0) > 0
+			THEN sian_tesdoc.datemi
+			ELSE ".$gTables['movmag'].".datdoc
+		END";
+
+		$what = $gTables['movmag'].".operat, ".
+				$gTables['movmag'].".id_mov, ".
+				$gTables['movmag'].".id_lotmag, ".
+				$gTables['movmag'].".quanti, ".
+				$gTables['movmag'].".id_orderman, ".
+				$gTables['movmag'].".datreg, ".
+				$gTables['camp_mov_sian'].".*, ".
+				$dataSian." AS data_sian, ".
+				$gTables['camp_artico'].".confezione, ".
+				$gTables['artico'].".codice, ".
+				$gTables['artico'].".descri, ".
+				$gTables['artico'].".unimis";
+
+		$table = $gTables['camp_mov_sian']."
+			LEFT JOIN ".$gTables['movmag']."
+				ON ".$gTables['camp_mov_sian'].".id_movmag = ".$gTables['movmag'].".id_mov
+
+			LEFT JOIN ".$gTables['tesdoc']." AS sian_tesdoc
+				ON sian_tesdoc.id_tes = ".$gTables['camp_mov_sian'].".tesdoc
+
+			LEFT JOIN ".$gTables['camp_artico']."
+				ON ".$gTables['movmag'].".artico = ".$gTables['camp_artico'].".codice
+
+			LEFT JOIN ".$gTables['artico']."
+				ON ".$gTables['movmag'].".artico = ".$gTables['artico'].".codice";
+
+		// Recupero una sola volta la capacità del recipiente
+		$recSilos = gaz_dbi_get_row(
+			$gTables['camp_recip_stocc'],
+			'cod_silos',
+			$codsil
+		);
+
+		$capacita = (isset($recSilos['capacita']))
+			? (float)$recSilos['capacita']
+			: 0;
+
+		// Ordine cronologico effettivo SIAN
+		// Nella stessa giornata mantengo l'ordine di registrazione
+		$ordine = "data_sian ASC, ".
+				  $gTables['movmag'].".datreg ASC, ".
+				  $gTables['movmag'].".id_mov ASC, ".
+				  $gTables['movmag'].".clfoco ASC, ".
+				  $gTables['movmag'].".operat DESC, ".
+				  $gTables['movmag'].".tipdoc ASC";
+
+		$ressilos = gaz_dbi_dyn_query(
+			$what,
+			$table,
+			$where,
+			$ordine
+		);
+
+		while ($r = gaz_dbi_fetch_array($ressilos)) {
+			// Escludo il movimento padre Orderman M1:
+			// la movimentazione effettiva è già rappresentata
+			// dai movimenti collegati id_mov_sian_rif.
+
+			if (
+				intval($r['id_orderman']) > 0 &&
+				intval($r['operat']) == 1 &&
+				intval($r['cod_operazione']) == 5
+			) {
+				continue;
+			}
+
+			if ($r['confezione'] == 0 && $r['id_mov'] >= 1) {
+
+				$partenza = trim((string)$r['recip_stocc']);
+				$destinazione = trim((string)$r['recip_stocc_destin']);
+				
+				// Escludo i movimenti che non riguardano il contenitore visualizzato
+				if (
+					$partenza != (string)$codsil &&
+					$destinazione != (string)$codsil
+				) {
+					continue;
+				}
+
+				// Se il recipiente visualizzato è quello di destinazione,
+				// considero il movimento come un carico positivo
+				if ($destinazione == $codsil && $partenza != $codsil) {
+					$val = abs((float)$r['quanti']);
+				} else {
+					$val = (float)$r['quanti'] * (float)$r['operat'];
+				}
+
+				// Calcolo progressivo senza formattazioni intermedie
+				$q = round($q + $val, 6);
+error_log(
+    "CONT=".$codsil.
+    " MOV=".$r['id_mov'].
+    " PARTENZA=".$partenza.
+    " DESTINAZIONE=".$destinazione.
+    " VAL=".$val.
+    " PRO=".$q
+);
+				$idlot = (intval($r['id_lotmag']) > 0)
+					? "-id lotto: ".$r['id_lotmag']
+					: '';
+
+				$content[] = array(
+					'val' => round($val,6),
+					'id' => $r['id_mov'],
+					'cod' => $r['codice'],
+					'des' => $r['descri'],
+					'um' => $r['unimis'],
+					'pro' => $q,
+					'id_lot' => $idlot,
+					'datdoc' => $r['data_sian'],
+					'capacita' => $capacita,
+					'id_orderman' => $r['id_orderman']
+				);
+			}
+		}
+
+		return $content;
 	}
+
 
 	function getLotRecip($codsil,$codart="",$excluded_movmag = 0){// funzione per trovare l'ID dell'ultimo lotto inserito nel recipiente di stoccaggio
 		$id_lotma=false;

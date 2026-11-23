@@ -133,6 +133,7 @@ ul li ul:empty {
   <input type="hidden" id="edit_id_script" name="id_menu_script">
   <input type="hidden" id="edit_id_module" name="id_menu_module">
   <input type="hidden" id="dialog_modname" name="dialog_modname">
+  <input type="hidden" id="dialog_status" name="dialog_status">
   <div class="form-group">
     <label for="edit_label">Label</label>
     <input type="text" id="edit_label" name="label" class="form-control" placeholder="">
@@ -174,10 +175,15 @@ ul li ul:empty {
         //$max_r = max($nr_sc,$nr_db);
         $prev_id_script = 9999;
         for ($i = 0; $i <= $nr_db; $i++) {
+          if ($v1['db_menu'][$i]['id_menu_script'] >= 1 || ( $v1['db_menu'][$i]['id_menu_script'] == 0 && ( !isset($v1['db_menu'][($i+1)]['id_menu_script']) || $v1['db_menu'][($i+1)]['id_menu_script'] == 0 ) ) ) {
+            $eye = '<i class="glyphicon glyphicon-eye-'.($v1['db_menu'][$i]['status'] >= 1 ? 'open text-success' : 'close text-danger').'"></i>';
+          } else {
+            $eye = '';
+          }
           $id_script = $v1['db_menu'][$i]['id_menu_script'];
           //var_dump($v1['db_menu'][$i]);
           $name_script = substr($v1['db_menu'][$i]['url_script_basename'],0,-4);
-          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.'  id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].'><span class="item" script-connector="'.$k1.'-'.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <button type="button" class="btn btn-xs btn-edit"> <i class="glyphicon glyphicon-edit"></i></button>';
+          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.' status='.$v1['db_menu'][$i]['status'].'  id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].'><span class="item" script-connector="'.$k1.'-'.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <button type="button" class="btn btn-xs btn-edit"><i class="glyphicon glyphicon-edit"></i></button> '.$eye;
           if ( $id_script == 0 && $prev_id_script == 9999 ){
             // primo menu livello 2
             echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul id="sortbox-'.$k1.'" class="lista-modulo">'.$elem_li."<ul>\n";
@@ -340,6 +346,7 @@ $(function () {
 
       var idScript = $li.attr("id_menu_script");
       var idModule = $li.attr("id_menu_module");
+      var status = $li.attr("status");
 
       var label = $li.children("span.item").text().trim();
       var titleAttr = $li.attr("title") || "";
@@ -350,6 +357,7 @@ $(function () {
       $("span#dialog_id_menu_module").html(idModule);
       $("#edit_id_script").val(idScript);
       $("#edit_id_module").val(idModule);
+      $("#dialog_status").val(status);
       $("#edit_label").attr("placeholder", label);
       $("#edit_link").attr("placeholder", link);
       $("#edit_descri").attr("placeholder", descri);
@@ -388,6 +396,25 @@ $(function () {
     },
     buttons: [
       {
+      text: "Visibilità",
+      class: "btn btn-success",
+      create: function() {
+        $(this).html('Visibilità <i class="glyphicon glyphicon-eye-open"></i>');
+      },
+      click: function() {
+          $("#edit_label").val('');
+          $("#edit_link").val('');
+          $("#edit_descri").val('');
+          $("#dialog_modname").val('');
+          var data = {
+          }
+          $.post("menu_ajax.php", data, function(risposta) {
+            $dialog.dialog("close");
+            window.location.reload();
+          });
+        }
+      },
+      {
         text: "Annulla/chiudi",
         class: "btn btn-default",
         click: function() {
@@ -395,6 +422,7 @@ $(function () {
           $("#edit_link").val('');
           $("#edit_descri").val('');
           $("#dialog_modname").val('');
+          $("#dialog_status").val('');
           $(this).dialog("close");
         }
       },
@@ -442,6 +470,7 @@ $(function () {
       $("#edit_link").val('');
       $("#edit_descri").val('');
       $("#dialog_modname").val('');
+      $("#dialog_status").val('');
     }
     var mod = $(this).closest('.lista-modulo').attr('id');
     var id_position = mod.replace('sortbox','scriptlist');

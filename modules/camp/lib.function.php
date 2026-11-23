@@ -180,17 +180,20 @@ class silos {
 				$gTables['artico'].".unimis";
 
 		$table = $gTables['camp_mov_sian']."
-			LEFT JOIN ".$gTables['movmag']."
-				ON ".$gTables['camp_mov_sian'].".id_movmag = ".$gTables['movmag'].".id_mov
+      LEFT JOIN ".$gTables['movmag']."
+          ON ".$gTables['camp_mov_sian'].".id_movmag = ".$gTables['movmag'].".id_mov
 
-			LEFT JOIN ".$gTables['tesdoc']." AS sian_tesdoc
-				ON sian_tesdoc.id_tes = ".$gTables['camp_mov_sian'].".tesdoc
+      LEFT JOIN ".$gTables['camp_mov_sian']." AS sian_padre
+          ON sian_padre.id_mov_sian = ".$gTables['camp_mov_sian'].".id_mov_sian_rif
 
-			LEFT JOIN ".$gTables['camp_artico']."
-				ON ".$gTables['movmag'].".artico = ".$gTables['camp_artico'].".codice
+      LEFT JOIN ".$gTables['tesdoc']." AS sian_tesdoc
+          ON sian_tesdoc.id_tes = ".$gTables['camp_mov_sian'].".tesdoc
 
-			LEFT JOIN ".$gTables['artico']."
-				ON ".$gTables['movmag'].".artico = ".$gTables['artico'].".codice";
+      LEFT JOIN ".$gTables['camp_artico']."
+          ON ".$gTables['movmag'].".artico = ".$gTables['camp_artico'].".codice
+
+      LEFT JOIN ".$gTables['artico']."
+          ON ".$gTables['movmag'].".artico = ".$gTables['artico'].".codice";
 
 		// Recupero una sola volta la capacità del recipiente
 		$recSilos = gaz_dbi_get_row(
@@ -205,12 +208,23 @@ class silos {
 
 		// Ordine cronologico effettivo SIAN
 		// Nella stessa giornata mantengo l'ordine di registrazione
-		$ordine = "data_sian ASC, ".
-				  $gTables['movmag'].".datreg ASC, ".
-				  $gTables['movmag'].".id_mov ASC, ".
-				  $gTables['movmag'].".clfoco ASC, ".
-				  $gTables['movmag'].".operat DESC, ".
-				  $gTables['movmag'].".tipdoc ASC";
+		// Per O0 visualizzo prima gli scarichi figli e poi il carico principale
+    $ordine = "data_sian ASC, ".
+          $gTables['movmag'].".datreg ASC, ".
+          "CASE
+              WHEN sian_padre.cod_operazione = 'O0'
+              THEN sian_padre.id_movmag
+              ELSE ".$gTables['movmag'].".id_mov
+          END ASC, ".
+          "CASE
+              WHEN sian_padre.cod_operazione = 'O0' THEN 0
+              WHEN ".$gTables['camp_mov_sian'].".cod_operazione = 'O0' THEN 1
+              ELSE 0
+          END ASC, ".
+          $gTables['movmag'].".id_mov ASC, ".
+          $gTables['movmag'].".clfoco ASC, ".
+          $gTables['movmag'].".operat DESC, ".
+          $gTables['movmag'].".tipdoc ASC";
 
 		$ressilos = gaz_dbi_dyn_query(
 			$what,
@@ -537,7 +551,7 @@ class silos {
       $row = gaz_dbi_fetch_array($result);
       return round((float)$row['disponibilita'], 5);
   }
-  
+
 }
 
 // converte da ore decimali a hh:mm:ss - Es. da 5.75 a 05:45:00

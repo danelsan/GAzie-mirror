@@ -163,7 +163,7 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
 				$form['quantip']=$qtaLotId; $warnmsg.="42+";
 			}
 		}
-		if (intval($form['cod_operazione'] >0 AND intval($form['cod_operazione'])<4)) { // se sono operazioni che producono olio confezionato
+		if (in_array((string)$form['cod_operazione'], array('1', '2', '3'), true)) { // se sono operazioni che producono olio confezionato
 		   $var_orig = $campsilos->getContentSil($form['recip_stocc']);
 			unset($var_orig['varieta']['totale']);//tolgo il totale
 			$var=implode(", ",array_keys($var_orig['varieta']));// creo l'elenco varietà
@@ -257,7 +257,7 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
           $form['id_mov'][$m]=$_POST['id_mov' . $m];
           $form['old_quanti_comp'][$m]=$_POST['old_quanti_comp' . $m];
           $form['recip_stocc_comp'][$m] = (isset($_POST['recip_stocc_comp' . $m]))?$_POST['recip_stocc_comp' . $m]:"";
-          if (strlen($form['recip_stocc_comp'][$m])>0 AND intval($form['cod_operazione'] >0 AND intval($form['cod_operazione'])<4)) { // se sono operazioni che producono olio confezionato
+          if (strlen($form['recip_stocc_comp'][$m]) > 0 && in_array((string)$form['cod_operazione'], array('1', '2', '3'), true)) { // se sono operazioni che producono olio confezionato
             $var_orig = $campsilos->getContentSil($form['recip_stocc_comp'][$m]);
             unset($var_orig['varieta']['totale']);//tolgo il totale
             $var=implode(", ",array_keys($var_orig['varieta']));// creo l'elenco varietà
@@ -467,7 +467,7 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
       if ($form['codart'] <> "" && !isset($itemart)) { // controllo se codice articolo non esiste o se è nullo
           $msg.= "20+";
       }
-      if ($itemart && $itemart['good_or_service'] == 2 && isset($form['numcomp'])) { // se articolo composto,
+      if ((($itemart && $itemart['good_or_service'] == 2) || $form['cod_operazione'] === 'O0') && isset($form['numcomp'])){ // se articolo composto,
       //controllo se le quantità inserite per ogni singolo lotto, di ogni componente, corrispondono alla richiesta della produzione e alla reale disponbilità
         for ($nc = 0;$nc <= $form['numcomp'] - 1;++$nc) {
           if ($form['quanti_comp'][$nc] == "ERRORE"){
@@ -617,7 +617,7 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
                 $msg.= "37+";
               }
             }
-            if (intval($form['cod_operazione']>0 AND intval($form['cod_operazione'])<3)) { // se sono operazioni che prelevano l'olio da recipiente
+            if (in_array((string)$form['cod_operazione'], array('1', '2'), true)) { // se sono operazioni che prelevano l'olio da recipiente
               for ($x = 0; $x < $form['numcomp']; $x++){ // controllo se ci sono i recipienti di stoccaggio per ogni componente
                 if ($form['SIAN_comp'][$x]==1 && strlen($form['recip_stocc_comp'][$x])==0){
                   $msg.= "38+";
@@ -627,27 +627,49 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
           }
 
           if (($toDo == 'insert' || $form['cod_operazione'] === 'O0') && intval($form['SIAN']) > 0 && isset($form['numcomp']) && intval($form['numcomp']) > 0) { // se ci sono componenti faccio il controllo errori SIAN sui componenti
+              // O0 - Recupero anticipato dei dati dell'articolo classificato
+              $resO0Prod = null;
+              if ($form['cod_operazione'] === 'O0') {
+                  $resO0Prod = gaz_dbi_get_row(
+                      $gTables['camp_artico'],
+                      'codice',
+                      $form['codart']
+                  );
+              }
               for ($m = 0;$m < $form['numcomp'];++$m) {
-              $rescamparticocomp = gaz_dbi_get_row($gTables['camp_artico'], "codice", $form['artcomp'][$m]);
-              // O0: tutte le partite devono essere in attesa di classificazione
-              if ( $form['cod_operazione'] === 'O0' && ( !$rescamparticocomp || intval($rescamparticocomp['categoria']) !== 3)) {
-                  $msg .= "O0cat+";
+                $rescamparticocomp = gaz_dbi_get_row($gTables['camp_artico'], "codice", $form['artcomp'][$m]);
+                // O0: tutte le partite devono essere in attesa di classificazione
+                if ( $form['cod_operazione'] === 'O0' && ( !$rescamparticocomp || intval($rescamparticocomp['categoria']) !== 3)) {
+                    $msg .= "O0cat+";
+                }
+                // O0: l'origine delle partite deve coincidere con quella del prodotto finale
+                if ($form['cod_operazione'] === 'O0' && is_array($rescamparticocomp) && isset($resO0Prod) && is_array($resO0Prod)) {
+                    $originePartitaMacro = trim((string)$rescamparticocomp['or_macro']);
+                    $origineProdottoMacro = trim((string)$resO0Prod['or_macro']);
+                    $originePartitaSpec = trim((string)$rescamparticocomp['or_spec']);
+                    $origineProdottoSpec = trim((string)$resO0Prod['or_spec']);
+                    if (
+                        $originePartitaMacro !== $origineProdottoMacro ||
+                        $originePartitaSpec !== $origineProdottoSpec
+                    ) {
+                        $msg .= "O0orig+";
+                    }
+                }
+                if (isset($rescamparticocomp)){
+                  if (intval($form['cod_operazione'])==3 AND $rescamparticocomp['confezione']==0 ) { // se L2 etichettatura e c'è olio sfuso
+                    $msg.= "29+";
+                  }
+                  if (intval($form['cod_operazione'])==3 AND $rescamparticocomp['etichetta']==1 ) { // se L2 etichettatura e c'è olio etichettato
+                    $msg.= "32+";
+                  }
+                  if (intval($form['cod_operazione'])==3 AND ($rescamparticocomp['categoria']!== $rescampartico['categoria'] OR $rescamparticocomp['or_macro']!== $rescampartico['or_macro'] OR $rescamparticocomp['estrazione']!== $rescampartico['estrazione'] OR $rescamparticocomp['biologico']!== $rescampartico['biologico'] OR $rescamparticocomp['confezione']!== $rescampartico['confezione'] )) { // se L2 etichettatura e c'è olio non etichettato
+                    $msg.= "31+";
+                  }
+                  if ($rescamparticocomp['id_campartico']>0 AND strlen($form['recip_stocc_comp'][$m])==0 AND (intval($form['cod_operazione'])>0 AND intval($form['cod_operazione'])<3)){
+                  $msg.= "38+";
+                  }
+                }
               }
-              if (isset($rescamparticocomp)){
-                if (intval($form['cod_operazione'])==3 AND $rescamparticocomp['confezione']==0 ) { // se L2 etichettatura e c'è olio sfuso
-                  $msg.= "29+";
-                }
-                if (intval($form['cod_operazione'])==3 AND $rescamparticocomp['etichetta']==1 ) { // se L2 etichettatura e c'è olio etichettato
-                  $msg.= "32+";
-                }
-                if (intval($form['cod_operazione'])==3 AND ($rescamparticocomp['categoria']!== $rescampartico['categoria'] OR $rescamparticocomp['or_macro']!== $rescampartico['or_macro'] OR $rescamparticocomp['estrazione']!== $rescampartico['estrazione'] OR $rescamparticocomp['biologico']!== $rescampartico['biologico'] OR $rescamparticocomp['confezione']!== $rescampartico['confezione'] )) { // se L2 etichettatura e c'è olio non etichettato
-                  $msg.= "31+";
-                }
-                if ($rescamparticocomp['id_campartico']>0 AND strlen($form['recip_stocc_comp'][$m])==0 AND (intval($form['cod_operazione'])>0 AND intval($form['cod_operazione'])<3)){
-                $msg.= "38+";
-                }
-              }
-            }
           }
         }// fine se in produzione industriale
         if ($msg == "") { // nessun errore
@@ -1943,7 +1965,51 @@ if ($form['order_type'] <> "AGR") { // Se non è produzione agricola
 echo '<input type="hidden" name="old_recip_stocc" value="',$form["old_recip_stocc"],'">';
 echo '<input type="hidden" name="id_mov_sian_rif" value="',$form["id_mov_sian_rif"],'">';
 
-	?>
+  // O0 - Riepilogo delle partite che saranno scaricate
+  if ($form['cod_operazione'] === 'O0' && isset($form['artcomp']) && is_array($form['artcomp'])) {
+      $totaleRiepilogoO0 = 0;
+      echo '<tr>';
+      echo '<td class="FacetFieldCaptionTD">Partite da classificare</td>';
+      echo '<td class="FacetDataTD">';
+      echo '<table class="table table-bordered table-condensed">';
+      echo '<thead><tr>';
+      echo '<th>Codice articolo</th>';
+      echo '<th>Lotto</th>';
+      echo '<th class="text-right">Quantità (kg)</th>';
+      echo '</tr></thead><tbody>';
+      foreach ($form['artcomp'] as $iO0 => $codartO0) {
+          if (intval($form['q_lot_comp'][$iO0]) > 0) {
+              for ($lO0 = 0; $lO0 < intval($form['q_lot_comp'][$iO0]); $lO0++) {
+                  $idLottoO0 = intval($form['id_lot_comp'][$iO0][$lO0]);
+                  $lotInfoO0 = $lm->getLot($idLottoO0);
+                  $qtaRigaO0 = (float)$form['lot_quanti'][$iO0][$lO0];
+                  $totaleRiepilogoO0 += $qtaRigaO0;
+                  $lottoDescrO0 = ($lotInfoO0) ? $idLottoO0 . ' - ' . $lotInfoO0['identifier'] : $idLottoO0;
+                  echo '<tr>';
+                  echo '<td>' . htmlspecialchars($codartO0, ENT_QUOTES, 'UTF-8') . '</td>';
+                  echo '<td>' . htmlspecialchars((string)$lottoDescrO0, ENT_QUOTES, 'UTF-8') . '</td>';
+                  echo '<td class="text-right">' . gaz_format_quantity($qtaRigaO0) . '</td>';
+                  echo '</tr>';
+              }
+          } else {
+              $qtaRigaO0 = (float)$form['quanti_comp'][$iO0];
+              $totaleRiepilogoO0 += $qtaRigaO0;
+              echo '<tr>';
+              echo '<td>' . htmlspecialchars($codartO0, ENT_QUOTES, 'UTF-8') . '</td>';
+              echo '<td>Senza lotto</td>';
+              echo '<td class="text-right">' . gaz_format_quantity($qtaRigaO0) . '</td>';
+              echo '</tr>';
+          }
+      }
+      echo '</tbody><tfoot><tr>';
+      echo '<th colspan="2">TOTALE DA CLASSIFICARE</th>';
+      echo '<th class="text-right">' . gaz_format_quantity($totaleRiepilogoO0) . ' kg</th>';
+      echo '</tr></tfoot></table>';
+      echo '</td></tr>';
+  }
+  ?>
+
+
 	<!--- Antonio Germani - inserimento quantità  -->
 	<tr>
 		<td class="FacetFieldCaptionTD"><?php echo $script_transl['15']; ?> </td>

@@ -358,7 +358,7 @@ echo "</div>\n";
 echo "<table class=\"Tsmall\" align=\"center\">\n";
 if (!empty($msg)) {
     echo '<tr><td colspan="2" class="FacetDataTDred">'.$gForm->outputErrors($msg,$script_transl['errors'])."</td></tr>\n";
-	
+
 }
 echo "<tr>\n";
 echo "<td class=\"FacetFieldCaptionTD\">".$script_transl['date']."</td><td  class=\"FacetDataTD\">\n";
@@ -399,12 +399,40 @@ if (isset($_POST['preview']) and $msg=='') {
 
 			$er="";
 			if ($mv['id_movmag']>0){ // se è un movimento del SIAN connesso al movimento di magazzino
-			$legenda_cod_op= array('1'=>'Confezionamento con etichettatura','2'=>'Confezionamento senza etichettatura','3'=>'Etichettatura','4'=>'Svuotamento di olio confezionato','5'=>'Movimentazione interna senza cambio di origine','S7'=>'Scarico di olio destinato ad altri usi','10'=>'Carico olio lampante da recupero','8'=>'Reso olio confezionato da clienti','9'=>'Olio ha ottenuto certificazione DOP');
+			$legenda_cod_op = array(
+          '1'  => 'Confezionamento con etichettatura',
+          '2'  => 'Confezionamento senza etichettatura',
+          '3'  => 'Etichettatura',
+          '4'  => 'Svuotamento di olio confezionato',
+          '5'  => 'Movimentazione interna senza cambio di origine',
+          'O0' => 'Classificazione olio in attesa di classificazione',
+          'S7' => 'Scarico di olio destinato ad altri usi',
+          '10' => 'Carico olio lampante da recupero',
+          '8'  => 'Reso olio confezionato da clienti',
+          '9'  => 'Olio ha ottenuto certificazione DOP'
+      );
 				if ($form['date_ini_Y'].$form['date_ini_M'].$form['date_ini_D']==str_replace("-", "", $dataOperazione) AND strlen($mv['status'])>1) {
 				// escludo i movimenti già inseriti null'ultimo file con stessa data
 				} else if ($mv['id_orderman']>0 AND $mv['operat']==-1 AND $mv['cod_operazione']<>"S7"){
 
-						if (strtotime($ult_mov) < strtotime($mv['datdoc'])){
+            // Verifico se lo scarico appartiene a una classificazione O0
+            $movimentoPadreO0 = false;
+
+            if (intval($mv['id_mov_sian_rif']) > 0) {
+
+                $movSianPadre = gaz_dbi_get_row(
+                    $gTables['camp_mov_sian'],
+                    'id_mov_sian',
+                    intval($mv['id_mov_sian_rif'])
+                );
+
+                $movimentoPadreO0 = (
+                    $movSianPadre &&
+                    trim((string)$movSianPadre['cod_operazione']) === 'O0'
+                );
+            }
+
+            if (!$movimentoPadreO0 && strtotime($ult_mov) < strtotime($mv['datdoc'])){
 							if (intval($mv['cod_operazione'])<>3 ){// escludo codice operazione 3
 									$totcont[$mv['recip_stocc']] -= $mv['quanti'];
 
@@ -478,16 +506,16 @@ if (isset($_POST['preview']) and $msg=='') {
                 //echo "<br>carico fusto ",$mv['recip_stocc']," di:",$mv['quanti'];
                 if ($totcont[$mv['recip_stocc']]>$maxcont[$mv['recip_stocc']]){
                   //echo "<br>",$mv['desdoc'],"ERRORE >",$nr," totcont:",$totcont[$mv['recip_stocc']]," - maxcont:",$maxcont[$mv['recip_stocc']];
-					//$message = "Al rigo ".$nr." la quantità del silos ".$mv['recip_stocc']." è ".$totcont[$mv['recip_stocc']]." e supera la sua capacità dichiarata di ".$maxcont[$mv['recip_stocc']];
-					$registraErroreSilos(
-						'Superamento capacità dopo il carico',
-						$dataOperazione,
-						$mv['recip_stocc'],
-						$totcont[$mv['recip_stocc']],
-						$maxcont[$mv['recip_stocc']],
-						$mv
-					);
-				  $er="style='background-color: red';";
+                  //$message = "Al rigo ".$nr." la quantità del silos ".$mv['recip_stocc']." è ".$totcont[$mv['recip_stocc']]." e supera la sua capacità dichiarata di ".$maxcont[$mv['recip_stocc']];
+                  $registraErroreSilos(
+                    'Superamento capacità dopo il carico',
+                    $dataOperazione,
+                    $mv['recip_stocc'],
+                    $totcont[$mv['recip_stocc']],
+                    $maxcont[$mv['recip_stocc']],
+                    $mv
+                  );
+                  $er="style='background-color: red';";
                 }
               }
             }
@@ -591,7 +619,7 @@ if (isset($_POST['preview']) and $msg=='') {
 			echo '<tr>';
 			echo '<th>Rigo anteprima</th>';
 			echo '<th>Tipo anomalia</th>';
-			echo '<th>Data</th>';			
+			echo '<th>Data</th>';
 			echo '<th>Mov. magazzino</th>';
 			echo '<th>N. produzione (Orderman)</th>';
 			echo '<th>Operazione</th>';
@@ -609,7 +637,7 @@ if (isset($_POST['preview']) and $msg=='') {
 				echo '<tr style="background-color:#fbd3d3;">';
 				echo '<td align="center">'.$errore['rigo_anteprima'].'</td>';
 				echo '<td>'.htmlspecialchars($errore['tipo'], ENT_QUOTES, 'UTF-8').'</td>';
-				echo '<td>'.htmlspecialchars($dataErrore, ENT_QUOTES, 'UTF-8').'</td>';				
+				echo '<td>'.htmlspecialchars($dataErrore, ENT_QUOTES, 'UTF-8').'</td>';
 				echo '<td align="center">';
 				if (intval($errore['id_movmag']) > 0) {
 					echo '<a href="../magazz/admin_movmag.php?id_mov='.

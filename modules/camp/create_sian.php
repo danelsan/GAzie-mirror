@@ -7,7 +7,7 @@
 	  <https://gazie.sourceforge.net>
 	  --------------------------------------------------------------------------
 	  REGISTRO DI CAMPAGNA è un modulo creato per GAzie da Antonio Germani, Massignano AP
-	  Copyright (C) 2018-2023 - Antonio Germani, Massignano (AP)
+	  Copyright (C) 2018-present - Antonio Germani, Massignano (AP)
 	  https://www.lacasettabio.it
 	  https://www.programmisitiweb.lacasettabio.it
 	  --------------------------------------------------------------------------
@@ -209,6 +209,23 @@ if (sizeof($result) > 0 AND !isset($_POST['ritorno'])) { // se ci sono movimenti
 						}
 						$datdoc=""; // i tipi operazione L non vogliono la data del documento giustificativo
 						$row['confezione']=""; // il campo capacità confezione, pur essendo previsto fra i campi facoltativi, viene rifiutato nei tipi operazione L
+						if ($row['cod_operazione'] === 'O0') {// Codice operazione SIAN: classificazione							
+							$type_array[6] = str_pad("O0", 10);
+							// Categoria iniziale: olio in attesa di classificazione
+							$row['categoria'] = 3;
+							// Categoria finale: quella dell'articolo prodotto
+							$type_array[15] = sprintf("%02d", $row5['categoria']);
+							// Quantità di olio sfuso caricata
+							$type_array[22] = sprintf(
+								"%013d",
+								str_replace(".", "", number_format($row['quanti'], 3))
+							);
+							// Quantità totale di olio sfuso scaricata dai componenti
+							$type_array[23] = $row4['quanti'];
+							// O0 non prevede documento giustificativo
+							$row['numdoc'] = "";
+							$datdoc = "";
+						}
 						if ($row['cod_operazione']==1){// Confezionamento con etichettatura
 							$row['numdoc']="";
 							$type_array[6]=str_pad("L", 10); // codice operazione

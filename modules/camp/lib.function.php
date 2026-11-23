@@ -130,9 +130,8 @@ class silos {
 
 			return $content ;
 	}
-	
-	// restituisce i movimenti di olio e lotti di un contenitore olio
 
+	// restituisce i movimenti di olio e lotti di un contenitore olio
 	function getMovContainer($codsil,$codart="", $excluded_movmag = 0) {
 		global $gTables,$admin_aziend;
 
@@ -237,7 +236,7 @@ class silos {
 
 				$partenza = trim((string)$r['recip_stocc']);
 				$destinazione = trim((string)$r['recip_stocc_destin']);
-				
+
 				// Escludo i movimenti che non riguardano il contenitore visualizzato
 				if (
 					$partenza != (string)$codsil &&
@@ -421,7 +420,10 @@ class silos {
 		$res = gaz_dbi_query($query);
 		$sum=0;$zeroday=array();
 		foreach ($res as $r){
-			$sum = number_format($sum,8) + ($r['quanti']*$r['operat']);
+			$sum = round($sum + ((float)$r['quanti'] * (float)$r['operat']), 8);
+      if (abs($sum) < 0.00000001) {
+          $sum = 0;
+      }
 			if ($sum == 0){
 				$zeroday['id_mov']=$r['id_mov'];
 				$zeroday['datdoc']=$r['datdoc'];
@@ -474,10 +476,10 @@ class silos {
 			//echo "<pre>",print_r($res);
 			if( !isset($count[$key][$res['id_lotmag']]) ){ // se la chiave lotto ancora non c'è nell'array
 				// Aggiungo la chiave con il rispettivo valore iniziale
-				$count[$key][$res['id_lotmag']] = number_format(($res['quanti']*$res['operat']),8);
+				$count[$key][$res['id_lotmag']] = round((float)$res['quanti'] * (float)$res['operat'], 8);
 			} else {
 				// Altrimenti, aggiorno il valore della chiave
-				$count[$key][$res['id_lotmag']] += number_format(($res['quanti']*$res['operat']),8);
+				$count[$key][$res['id_lotmag']] = round((float)$count[$key][$res['id_lotmag']] + ((float)$res['quanti'] * (float)$res['operat']),8);
 			}
 
 			if( !isset($count[$key2][$res['quality']]) ){ // se la chiave varietà ancora non c'è nell'array
@@ -485,15 +487,15 @@ class silos {
 				if (strlen($res['quality'])<3){// basta una sola partita senza varietà per bloccare la classificazione varietale del silos
 					$var_dichiarabili="NO";// varietà non dichiarabili in quanto è presente una partita anonima
 				}
-				$count[$key2][$res['quality']] = number_format(($res['quanti']*$res['operat']),8);
+				$count[$key2][$res['quality']] = round((float)$res['quanti'] * (float)$res['operat'], 8);
 			} else {
 				// Altrimenti, aggiorno il valore della chiave
-				$count[$key2][$res['quality']]+= number_format(($res['quanti']*$res['operat']),8);
+				$count[$key2][$res['quality']] = round((float)$count[$key2][$res['quality']] + ((float)$res['quanti'] * (float)$res['operat']), 8);
 			}
 		}
-		$count[$key]['totale']= number_format (array_sum($count[$key]),8); // il totale dei lotti
 
-		$count[$key2]['totale']= number_format (array_sum($count[$key2]),8); // il totale delle varietà
+    $count[$key]['totale'] = round(array_sum($count[$key]), 8);// il totale dei lotti
+    $count[$key2]['totale'] = round(array_sum($count[$key2]), 8);// il totale delle varietà
 
 		// i valori zero o, peggio, negativi sono da escludere
 		$count[$key] = array_filter($count[$key],function($var){return($var >= 0.00000001);});

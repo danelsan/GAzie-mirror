@@ -82,6 +82,29 @@ if ((isset($_POST['Update'])) or (isset($_GET['Update']))) {
 } else {
     $toDo = 'insert';
 }
+
+// Antonio Germani - Blocco modifica produzioni già esportate al SIAN
+$bloccaUpdateSian = false;
+$fileSianAssociato = '';
+$idOrdCheck = isset($_GET['codice'])
+    ? intval($_GET['codice'])
+    : (isset($_POST['id']) ? intval($_POST['id']) : 0);
+if ($toDo === 'update' && $idOrdCheck > 0) {
+    $query = "SELECT sian.status
+              FROM " . $gTables['movmag'] . " AS mag
+              INNER JOIN " . $gTables['camp_mov_sian'] . " AS sian
+                  ON sian.id_movmag = mag.id_mov
+              WHERE mag.id_orderman = " . $idOrdCheck . "
+                AND TRIM(COALESCE(sian.status, '')) <> ''
+              LIMIT 1";
+    $rsStatusSian = gaz_dbi_query($query);
+    $rowStatusSian = gaz_dbi_fetch_array($rsStatusSian);
+    if ($rowStatusSian) {
+        $bloccaUpdateSian = true;
+        $fileSianAssociato = $rowStatusSian['status'];
+    }
+}
+
 if (!isset($_POST['ritorno'])) {
     $_POST['ritorno'] = $_SERVER['HTTP_REFERER'];
 }
@@ -462,7 +485,9 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
     // Se viene inviata la richiesta di conferma totale ... ******   CONTROLLO ERRORI   ******
     $form['datemi'] = $form['anninp'] . "-" . $form['mesinp'] . "-" . $form['gioinp'];
     if (isset($_POST['ins'])) {
-
+      if ($bloccaUpdateSian) {
+          $msg .= "sianlock+";
+      }
       $itemart = gaz_dbi_get_row($gTables['artico'], "codice", $form['codart']);
       if ($form['codart'] <> "" && !isset($itemart)) { // controllo se codice articolo non esiste o se è nullo
           $msg.= "20+";
@@ -477,25 +502,42 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
           if (intval($form['q_lot_comp'][$nc])>0) {
             $tot=0;
             for ($l=0; $l<$form['q_lot_comp'][$nc]; ++$l) {
-              if ($lm -> getLotQty($form['id_lot_comp'][$nc][$l],$form['lot_idmov'][$nc][$l]) < $form['lot_quanti'][$nc][$l]){
-                $msg.= "21+";//Non c'è sufficiente disponibilità di un ID lotto selezionato
+
+              if ($form['cod_operazione'] === 'O0') {
+                  $disponibilitaLotto = $campsilos->sian_get_lot_qty(
+                      $form['id_lot_comp'][$nc][$l],
+                      $movimentiO0DaEscludere
+                  );
+              } else {
+                  $disponibilitaLotto = $lm->getLotQty(
+                      $form['id_lot_comp'][$nc][$l],
+                      $form['lot_idmov'][$nc][$l]
+                  );
+              }
+              if ($disponibilitaLotto < $form['lot_quanti'][$nc][$l]) {
+                  $msg .= "21+";//Non c'è sufficiente disponibilità di un ID lotto selezionato
               }
               $tot=$tot + $form['lot_quanti'][$nc][$l];
 
               $checklot = gaz_dbi_get_row($gTables['lotmag']." LEFT JOIN ".$gTables['movmag']." ON ".$gTables['movmag'].".id_mov = id_movmag", 'id', $form['id_lot_comp'][$nc][$l]," AND operat>0 ");
               if (strtotime($form['datreg']) < strtotime($checklot['datdoc']) ){// non può uscire un lotto prima della data della sua creazione
                 $msg .= "45+";// Il lotto non può uscire in tale data in quanto ancora inesistente
+              }
 
-              }
               //controllo se l'ID lotto è presente nel silos selezionato
-              if (strlen($form['recip_stocc_comp'][$nc])>0){
-                $var_idlot = $campsilos->getContentSil($form['recip_stocc_comp'][$nc]);
-                unset($var_idlot['id_lotti']['totale']);//tolgo il totale
-                $var=array_keys($var_idlot['id_lotti']);// creo array idlotti presenti nel silos
-                if (!in_array($form['id_lot_comp'][$nc][$l], $var)){ // se l'id del lotto non è nel silos
-                  $msg.= "47+";
-                }
+              $esclusiO0 = ($form['cod_operazione'] === 'O0' && isset($movimentiO0DaEscludere)) ? $movimentiO0DaEscludere : 0;
+              $var_idlot = $campsilos->getContentSil(
+                  $form['recip_stocc_comp'][$nc],
+                  "",
+                  0,
+                  $esclusiO0
+              );
+              unset($var_idlot['id_lotti']['totale']);
+              $var = array_keys($var_idlot['id_lotti']);
+              if (!in_array($form['id_lot_comp'][$nc][$l], $var)) {
+                  $msg .= "47+";
               }
+
             }
             if ($tot != $form['quanti_comp'][$nc] && strlen($form['recip_stocc_comp'][$nc])==0){// se c'è un silos la quantità totale viene stabilita da GAzie e, quindi, non si deve controllare
               //echo "Componente:",$form['artcomp'][$nc];
@@ -2240,7 +2282,16 @@ if ($submit=="NO"){
   $title="C'è un componente KO oppure un problema nei movimenti del recipiente di stoccaggio: non puoi procedere";
 }
 if ($toDo == 'update') {
-    echo '<input type="submit" accesskey="m" title="'.$title.'" class="btn btn-warning" name="ins" id="preventDuplicate" onClick="chkSubmit();" value="' . ucfirst($script_transl['update']) . $addvalue . '" '.$disabled.'>';
+
+    if ($bloccaUpdateSian) {
+        echo '<button type="button" class="btn btn-danger" disabled="disabled">';
+        echo 'MODIFICA NON CONSENTITA: produzione già esportata nel SIAN';
+        echo '<br>File: ' .
+            htmlspecialchars($fileSianAssociato, ENT_QUOTES, 'UTF-8');
+        echo '</button>';
+    } else {
+        echo '<input type="submit" accesskey="m" title="'.$title.'" class="btn btn-warning" name="ins" id="preventDuplicate" onClick="chkSubmit();" value="' . ucfirst($script_transl['update']) . $addvalue . '" '.$disabled.'>';
+    }
 } else {
     echo '<input type="submit" accesskey="i" title="'.$title.'" class="btn btn-warning" name="ins" id="preventDuplicate" onClick="chkSubmit();" value="' . ucfirst($script_transl['insert']) . $addvalue . '" '.$disabled.'>';
 }

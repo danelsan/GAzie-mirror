@@ -511,6 +511,33 @@ class silos {
 		//restituisce array['lotti](totale=>qta, idlotto=>qta, id lotto=>qta, etc) e array['varieta'](totale=>qta, varieta=>qta, varieta=>qta, etc) Le varietà sono elencate in ordine descrescente in base al valore della quantità.
 		return $count;
 	}
+  // Antonio Germani - Disponibilità lotto per classificazioni SIAN O0
+  function sian_get_lot_qty($id_lotmag, $excluded_movmag = array()) {
+      global $gTables;
+      $id_lotmag = intval($id_lotmag);
+      if ($id_lotmag <= 0) {
+          return 0;
+      }
+      $where = "id_lotmag = " . $id_lotmag;
+      if (!is_array($excluded_movmag)) {
+          $excluded_movmag = array($excluded_movmag);
+      }
+      foreach ($excluded_movmag as $id_mov) {
+          $id_mov = intval($id_mov);
+          if ($id_mov > 0) {
+              $where .= " AND id_mov <> " . $id_mov;
+          }
+      }
+      $query = "
+          SELECT COALESCE(SUM(quanti * operat), 0) AS disponibilita
+          FROM " . $gTables['movmag'] . "
+          WHERE " . $where;
+
+      $result = gaz_dbi_query($query);
+      $row = gaz_dbi_fetch_array($result);
+      return round((float)$row['disponibilita'], 5);
+  }
+  
 }
 
 // converte da ore decimali a hh:mm:ss - Es. da 5.75 a 05:45:00

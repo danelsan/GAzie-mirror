@@ -46,6 +46,7 @@ $strScript = array("admin_orderman.php" =>
         'O0empty' => 'O0: il recipiente non contiene partite classificabili',
         'O0qta' => 'O0: non è stato possibile ricostruire tutte le partite presenti nel recipiente. Controllare le movimentazioni e i lotti.',
         'O0orig' => 'O0: l’origine delle partite presenti nel recipiente non coincide con quella dell’articolo classificato',
+        'sianlock' => 'Modifica impossibile: la produzione è già stata esportata in un file SIAN.',
 		"ID ",
 		"Tipo di produzione",
 		"Descrizione produzione",

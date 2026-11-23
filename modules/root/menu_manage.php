@@ -183,7 +183,7 @@ ul li ul:empty {
           $id_script = $v1['db_menu'][$i]['id_menu_script'];
           //var_dump($v1['db_menu'][$i]);
           $name_script = substr($v1['db_menu'][$i]['url_script_basename'],0,-4);
-          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.' status='.$v1['db_menu'][$i]['status'].'  id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].'><span class="item" script-connector="'.$k1.'-'.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <button type="button" class="btn btn-xs btn-edit"><i class="glyphicon glyphicon-edit"></i></button> '.$eye;
+          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.' vis-status='.$v1['db_menu'][$i]['status'].'  id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].'><span class="item" script-connector="'.$k1.'-'.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <button type="button" class="btn btn-xs btn-edit"><i class="glyphicon glyphicon-edit"></i></button> '.$eye;
           if ( $id_script == 0 && $prev_id_script == 9999 ){
             // primo menu livello 2
             echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul id="sortbox-'.$k1.'" class="lista-modulo">'.$elem_li."<ul>\n";
@@ -346,8 +346,7 @@ $(function () {
 
       var idScript = $li.attr("id_menu_script");
       var idModule = $li.attr("id_menu_module");
-      var status = $li.attr("status");
-
+      var visstatus = $li.attr("vis-status");
       var label = $li.children("span.item").text().trim();
       var titleAttr = $li.attr("title") || "";
       var partiTitle = titleAttr.split(" url: ");
@@ -357,7 +356,22 @@ $(function () {
       $("span#dialog_id_menu_module").html(idModule);
       $("#edit_id_script").val(idScript);
       $("#edit_id_module").val(idModule);
-      $("#dialog_status").val(status);
+      $("#dialog_status").val(visstatus);
+
+      var $btnVis = $("#btn_toggle_vis");
+      if (visstatus == 1) {
+        $btnVis
+          .removeClass("btn-danger")
+          .addClass("btn-success")
+          .html('<div title="Nascondi"> Visibile <i class="glyphicon glyphicon-eye-open"></i></div>');
+      } else {
+        $btnVis
+          .removeClass("btn-success")
+          .addClass("btn-danger")
+          .html('<div title="Rendi visibile">Nascosto <i class="glyphicon glyphicon-eye-close"></i></div>');
+      }
+
+
       $("#edit_label").attr("placeholder", label);
       $("#edit_link").attr("placeholder", link);
       $("#edit_descri").attr("placeholder", descri);
@@ -396,18 +410,20 @@ $(function () {
     },
     buttons: [
       {
-      text: "Visibilità",
-      class: "btn btn-success",
-      create: function() {
-        $(this).html('Visibilità <i class="glyphicon glyphicon-eye-open"></i>');
-      },
-      click: function() {
+        id: "btn_toggle_vis",
+        text: "Visibilità",
+        class: "btn",
+        click: function() {
+          var $dialog = $(this);
           $("#edit_label").val('');
           $("#edit_link").val('');
           $("#edit_descri").val('');
           $("#dialog_modname").val('');
-          var data = {
-          }
+          var data = JSON.stringify({
+            id_menu_script: $("#edit_id_script").val(),
+            id_menu_module: $("#edit_id_module").val(),
+            status_toggle: $("#dialog_status").val()
+          });
           $.post("menu_ajax.php", data, function(risposta) {
             $dialog.dialog("close");
             window.location.reload();
@@ -470,7 +486,6 @@ $(function () {
       $("#edit_link").val('');
       $("#edit_descri").val('');
       $("#dialog_modname").val('');
-      $("#dialog_status").val('');
     }
     var mod = $(this).closest('.lista-modulo').attr('id');
     var id_position = mod.replace('sortbox','scriptlist');

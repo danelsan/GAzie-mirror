@@ -256,14 +256,7 @@ class silos {
 
 				// Calcolo progressivo senza formattazioni intermedie
 				$q = round($q + $val, 6);
-error_log(
-    "CONT=".$codsil.
-    " MOV=".$r['id_mov'].
-    " PARTENZA=".$partenza.
-    " DESTINAZIONE=".$destinazione.
-    " VAL=".$val.
-    " PRO=".$q
-);
+
 				$idlot = (intval($r['id_lotmag']) > 0)
 					? "-id lotto: ".$r['id_lotmag']
 					: '';

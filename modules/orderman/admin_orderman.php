@@ -2129,7 +2129,7 @@ echo '<input type="hidden" name="id_mov_sian_rif" value="',$form["id_mov_sian_ri
 <tr>
 	<td class="FacetFieldCaptionTD"><?php echo $script_transl['2']; ?> </td>
 	<td colspan="2" class="FacetDataTD">
-	<input type="text" name="description" value="<?php echo htmlspecialchars($form['description']); ?>" maxlength="80" />
+	<input type="text" id="description" name="description" value="<?php echo htmlspecialchars($form['description']); ?>" maxlength="80" />
 	</td>
 </tr>
 <?php
@@ -2297,6 +2297,32 @@ if ($toDo == 'update') {
 }
 echo "</td></tr></table>\n";
 ?>
+<script>
+(function () {
+    var operazione = document.querySelector('select[name="cod_operazione"]');
+    var descrizione = document.getElementById('description');
+
+    if (!operazione || !descrizione) return;
+
+    var descrizioneAutomatica = '';
+
+    operazione.addEventListener('change', function () {
+
+        var opzione = this.options[this.selectedIndex];
+        var nuovaDescrizione = opzione ? opzione.text.trim() : '';
+
+        if (!nuovaDescrizione || this.value === '0') return;
+
+        var descrizioneCorrente = descrizione.value.trim();
+
+        // Aggiorno solo se vuota o se contiene la precedente descrizione automatica
+        if (descrizioneCorrente === '' || descrizioneCorrente === descrizioneAutomatica) {
+            descrizione.value = nuovaDescrizione;
+            descrizioneAutomatica = nuovaDescrizione;
+        }
+    });
+})();
+</script>
 </form>
 <?php
 require ("../../library/include/footer.php");

@@ -366,7 +366,8 @@ $recordnav -> output();
 					</a>
 					<?php
 					if ($olioNonClassificato) {
-echo ' <span class="label label-warning" style="font-size:90%; padding:5px 8px;">⚠ OLIO NON CLASSIFICATO</span>';					}
+						echo ' <a href="../orderman/admin_orderman.php?Insert" class="label label-warning" style="font-size:90%; padding:5px 8px;">⚠ OLIO NON CLASSIFICATO</a>';	
+					}
 					?>
 				</td>
 				

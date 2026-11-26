@@ -1836,6 +1836,7 @@ if (!isset($_POST['fattura_elettronica_original_name'])) { // primo accesso ness
 					if ($form['rows'][$i]['tiprig'] <= 1 && strlen($form['rows'][$i]['codart']) > 0) {
 						aiAliasSave($form['rows'][$i]['codart'], $form['clfoco'], $v['codice_fornitore'], $v['descri']);
 					}
+					$id_mag = 0; // GAZIEPLUS: azzerato per ogni rigo, altrimenti resterebbe il valore del rigo precedente
 					if (isset($form['rows'][$i]['good_or_service']) && $form['rows'][$i]['good_or_service']==0 && strlen($form['rows'][$i]['codart'])>0 && $form['tipdoc']!=="AFC"){ // se l'articolo prevede di movimentare il magazzino e non è una nota credito
 						// Antonio Germani - creo movimento di magazzino sempre perché, se c'erano, sono stati cancellati
 						if (isset($v['NumeroDDT']) && $v['NumeroDDT']>0){ // se c'è un ddt
@@ -1880,7 +1881,10 @@ if (!isset($_POST['fattura_elettronica_original_name'])) { // primo accesso ness
               }
 						}
 						// aggiorno idmag nel rigdoc
-						gaz_dbi_query("UPDATE " . $gTables['rigdoc'] . " SET id_mag = " . $id_mag . " WHERE `id_rig` = $id_rif ");
+						// GAZIEPLUS: l'UPDATE va fatto solo se il rigo ha generato un movimento di magazzino (prima con $id_mag vuota dava errore SQL e 500)
+							if (intval($id_mag) > 0) {
+								gaz_dbi_query("UPDATE " . $gTables['rigdoc'] . " SET id_mag = " . intval($id_mag) . " WHERE `id_rig` = " . intval($id_rif));
+							}
             if (isset($idlotmag) && intval($idlotmag)>0){// aggiorno lotmag
               gaz_dbi_query("UPDATE " . $gTables['lotmag'] . " SET id_movmag = " . intval($id_mag) . ", id_rigdoc = " . intval($id_rif) . " WHERE id = ".intval($idlotmag));
 

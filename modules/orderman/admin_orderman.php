@@ -1990,9 +1990,15 @@ if ($form['order_type'] <> "AGR") { // Se non è produzione agricola
 					?>
 				</div>
 				<?php
+				if ($form['cod_operazione'] === 'O0') {
+					echo '<div class="col-sm-6">';
+					echo '<div style="background:#f8f9fa; border:1px solid #e5e5e5; border-radius:4px; padding:8px 12px; margin:5px 0 12px;">';
+					echo 'Nota: Nell\'operazione O0 la categoria iniziale viene presa dall\'olio che è presente nel recipiente di stoccaggio. La categoria a fine operazione sarà quella dell\'olio selezionato per la produzione.';
+					echo '</div></div>';
+				}
 				$articoliPresenti = $campsilos->getSilosArticoPresenti(
 					$form['recip_stocc'],
-					$movimentiO0DaEscludere
+					$movimentiO0DaEscludere ?? ""
 				);
 
 				if (!empty($articoliPresenti)) {

@@ -130,10 +130,10 @@ ul li ul:empty {
 <input type="hidden" name="hidden_req" id="hidden_req" value="<?= $form['hidden_req'] ?>" />
   <h4><?= $script_transl['title'] ?></h4>
   <ul>
-    <li><b><?= $script_transl['add_item'] ?></b> ----------------</li>
-    <li><b><?= $script_transl['upd_item'] ?></b> -------------.</li>
-    <li><b><?= $script_transl['del_item'] ?></b> -------------.</li>
-    <li><b><?= $script_transl['rst_item'] ?></b> ---------------.</li>
+    <li><b><?= $script_transl['add_item'] ?>:</b> da implementare.</li>
+    <li><b><?= $script_transl['upd_item'] ?>:</b> clicca sul bottone verde.</li>
+    <li><b><?= $script_transl['del_item'] ?>:</b> da implementare, l'alternativa è nascondere la voce.</li>
+    <li><b><?= $script_transl['mov_item'] ?>:</b> cliccare su una voce e trascinarla in alto o in basso nell'ambito dello stesso modulo.</li>
   </ul>
 
 <div id="dialog_editmenu" title="Modifica Voce Menu" style="display:none;">

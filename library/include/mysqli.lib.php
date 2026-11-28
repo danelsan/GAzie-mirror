@@ -1043,13 +1043,15 @@ function getAccessRights($userid = '', $company_id = 1) {
 		m2.translate_key AS m2_trkey,
 		m2.accesskey AS m2_ackey,
 		m2.weight AS m2_weight,
+    m2.status AS m2_status,
 		m3.id AS m3_id,
 		m3.link AS m3_link,
 		m3.icon AS m3_icon,
 		m3.class AS m3_class,
 		m3.translate_key AS m3_trkey,
 		m3.accesskey AS m3_ackey,
-		m3.weight AS m3_weight
+		m3.weight AS m3_weight,
+    m3.status AS m3_status
 		FROM ' . $gTables['menu_module'] . '       AS m2
 		LEFT JOIN ' . $gTables['module'] . '       AS m1 ON m1.id      = m2.id_module
 		LEFT JOIN ' . $gTables['admin_module'] . ' AS am ON am.moduleid= m1.id

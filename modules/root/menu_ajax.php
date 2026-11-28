@@ -133,7 +133,16 @@ try {
     if (strlen($form_data['label']) < 3) { $err[]='lablen'; }
     if (strlen($form_data['descri']) < 3) { $err[]='deslen'; }
     if (strlen($form_data['label']) > strlen($form_data['descri'])) { $err[]='deslab'; }
+    if (count($err) <= 0) { // non ci sono errori posso procedere all'aggiornamento
+      if ($form_data['id_menu_script'] == 0 ) { // m2
+        gaz_dbi_query("UPDATE ".$gTables['menu_module']." SET link = '".$form_data['link']."' WHERE id = ".$form_data['id_menu_module']);
+      } else { // m3
+        gaz_dbi_query("UPDATE ".$gTables['menu_script']." SET link = '".$form_data['link']."' WHERE id_menu = ".$form_data['id_menu_module']." AND id = ".$form_data['id_menu_script']);
+      }
+      gaz_dbi_query("UPDATE ".$gTables['menu_custom_data']." SET link = '".$form_data['link']."', label = '".$form_data['label']."', descri = '".$form_data['descri']."'  WHERE id_menu_module = '".$form_data['id_menu_module']."' AND id_menu_script = '".$form_data['id_menu_script']."' AND lang_id = ".$form_data['lang_id']);
+    }
     echo json_encode(['error' => $err]);
+
   }
   //echo json_encode(['status' => 'success', 'data' => $form_data]);
 } catch (Exception $e) {

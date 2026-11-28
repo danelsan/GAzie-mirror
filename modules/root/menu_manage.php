@@ -138,6 +138,7 @@ ul li ul:empty {
 
 <div id="dialog_editmenu" title="Modifica Voce Menu" style="display:none;">
   <p class="bg-info"><small>id_menu_module: <span id="dialog_id_menu_module"></span> - id_menu_script: <span id="dialog_id_menu_script"></span></small></p>
+  <p id="dialog_error_msg" class="alert alert-danger" style="display:none; padding: 8px; margin-bottom: 10px;"></p>
   <input type="hidden" id="cmd_id" name="cmd_id">
   <input type="hidden" id="edit_id_script" name="id_menu_script">
   <input type="hidden" id="edit_id_module" name="id_menu_module">
@@ -185,6 +186,8 @@ ul li ul:empty {
         $prev_id_script = 9999;
         for ($i = 0; $i <= $nr_db; $i++) {
           $custom_menu_data = $v1['custom_menu'][$i]; // dati personalizzati, provenienti dalla tabella del db
+          // prendo la label dalla personalizzazione (se esistente)
+          $label = ( $custom_menu_data['label'] && strlen($custom_menu_data['label']) > 2 ) ? $custom_menu_data['label'] : $v1['db_menu'][$i]['file_label'];
           $cmd_data = $custom_menu_data ? ' cmd_id='.$custom_menu_data['id'].' cmd_label="'.$custom_menu_data['label'].'" cmd_link="'.$custom_menu_data['link'].'" cmd_descri="'.$custom_menu_data['descri'].'"' : ' cmd_id=0 cmd_label="" cmd_link="" cmd_descri=""';
           if ($v1['db_menu'][$i]['id_menu_script'] >= 1 || ( $v1['db_menu'][$i]['id_menu_script'] == 0 && ( !isset($v1['db_menu'][($i+1)]['id_menu_script']) || $v1['db_menu'][($i+1)]['id_menu_script'] == 0 ) ) ) {
             $eye = '<i class="glyphicon glyphicon-eye-'.($v1['db_menu'][$i]['status'] >= 1 ? 'open text-success' : 'close text-danger').'"></i>';
@@ -195,7 +198,7 @@ ul li ul:empty {
           $id_script = $v1['db_menu'][$i]['id_menu_script'];
           //var_dump($v1['db_menu'][$i]);
           $name_script = substr($v1['db_menu'][$i]['url_script_basename'],0,-4);
-          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.' vis-status='.$v1['db_menu'][$i]['status'].' id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].$cmd_data.'><span class="item" script-connector="'.$k1.'-'.$name_script.'">'.$v1['db_menu'][$i]['file_label'].' </span> <button type="button" class="btn btn-xs btn-edit"><i class="glyphicon glyphicon-edit"></i></button> '.$eye;
+          $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.' vis-status='.$v1['db_menu'][$i]['status'].' id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].$cmd_data.'><span class="item" script-connector="'.$k1.'-'.$name_script.'">'.$label.' </span> <button type="button" class="btn btn-xs btn-edit"><i class="glyphicon glyphicon-edit"></i></button> '.$eye;
           if ( $id_script == 0 && $prev_id_script == 9999 ){
             // primo menu livello 2
             echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul id="sortbox-'.$k1.'" class="lista-modulo">'.$elem_li."<ul>\n";
@@ -460,6 +463,7 @@ $(function () {
         text: "Annulla/chiudi",
         class: "btn btn-default",
         click: function() {
+          $("#dialog_error_msg").hide().text("");
           $("#edit_label").val('');
           $("#edit_link").val('');
           $("#edit_descri").val('');
@@ -473,6 +477,7 @@ $(function () {
         text: "Conferma",
         class: "btn btn-warning",
         click: function() {
+          $("#dialog_error_msg").hide().text("");
           var $dialog = $(this);
           var data = JSON.stringify({
             update_item: $("#dialog_modname").val(),
@@ -487,9 +492,20 @@ $(function () {
           $.post("menu_ajax.php", data, function(res) {
             var nErr = res.error.length;
             if (nErr >= 1 ) {
+              var mErr = 'Errore: ';
               res.error.forEach((err) => {
-                console.log(err + "\n");
+                if (err=='nofile') {
+                  mErr += 'Script PHP inesistente - ';
+                } else if (err=='lablen') {
+                  mErr += 'Label corta - ';
+                } else if (err=='deslen') {
+                  mErr += 'Descrizione corta - ';
+                } else if (err=='deslab') {
+                  mErr += 'Descrizione più corta di label';
+                }
+                //console.log(err + "\n");
               });
+              $("#dialog_error_msg").text(mErr).fadeIn();
               $("#btn_update_item").button("enable");
             } else {
               console.log("Dati giusti per l'aggiornamento:" + data);

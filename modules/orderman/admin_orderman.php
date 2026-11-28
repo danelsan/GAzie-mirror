@@ -180,10 +180,10 @@ if ((isset($_POST['Insert'])) || (isset($_POST['Update']))){ // se NON è il pri
     }
 
 		$idlotrecip=$campsilos->getLotRecip($form['recip_stocc'],$form['codart'],intval($excluded_movmag) ); // è un array dove [0] è l'ID lotto e [1] è il numero lotto		
-		if ($form['cod_operazione'] == 5) {
-			if (empty($idlotrecip[0])) {
+		if ($form['cod_operazione'] == 5) {// se è una movimentazione interna SIAN M1
+			if (empty($idlotrecip[0])) {// se l'articolo non è presente nel recipiente
 				$warnmsg .= "20+";
-			} else {
+			} else {// se è presente come ID lotto ma non c'è sufficiente quantità
 				$qtaLotId = $lm->dispLotID(	$form['codart'], $idlotrecip[0], $excluded_movmag);
 				if ($form['quantip'] > $qtaLotId) {
 					$form['quantip'] = $qtaLotId;

@@ -289,7 +289,7 @@ if (!isset($_POST['fattura_elettronica_original_name'])) { // primo accesso ness
               copy(DATA_DIR . 'files/' . $admin_aziend['codice'] . '/tmp/'.$filename, DATA_DIR . 'files/' . $admin_aziend['codice'] . '/doc/'.$file_id.'.'.$fileinfo['extension']);
             }
             $zip->close();
-            header("Location: acquire_invoice_fast.php");
+            header("Location: acquire_invoice_classic.php"); // ritorno su questa pagina
             exit;
           } else {
             $msg['err'][] = 'filmim';
@@ -1562,7 +1562,7 @@ if (!isset($_POST['fattura_elettronica_original_name'])) { // primo accesso ness
           </script>
           <?php
         }
-        header('Location: acquire_invoice_fast.php');
+        header('Location: acquire_invoice_classic.php');
 				exit;
 			} else { // non ho confermato, sono alla prima entrata dopo l'upload del file
 				if (!isset($form['pagame'])) {
@@ -1723,7 +1723,7 @@ if ($toDo=='insert' || $toDo=='update' ) {
             echo '<br/>Se questa fattura è relativa ad un <a href="admin_assets.php?id_doc='.$form['id_doc'].'" class="btn btn-xs btn-warning">NUOVO BENE AMMORTIZZABILE CLICCA QUI </a> per procedere all\'acquisizione fornendo altri dati. <br/>Se l\'acquisto va solo ad incrementare il valore di un <b>cespite già presente</b> <small><input name="IncreaseBenamm" type="submit" class="" value="CLICCA QUI PER SCEGLIERE QUALE." /></small>';
           }
         } else {
-          echo '<br/><span class="bg-warning text-danger"><b>Hai scelto di acquisire la fattura come incremento di valore di un bene ammortizzabile, scegli il CONTO IMMOBILIZZAZIONE sotto oppure revoca la scelta:<a href="acquire_invoice_fast.php" class="btn btn-xs btn-warning"> ANNULLA </a></b></span> ';
+          echo '<br/><span class="bg-warning text-danger"><b>Hai scelto di acquisire la fattura come incremento di valore di un bene ammortizzabile, scegli il CONTO IMMOBILIZZAZIONE sotto oppure revoca la scelta:<a href="acquire_invoice_classic.php" class="btn btn-xs btn-warning"> ANNULLA </a></b></span> ';
         }
         ?>
 				</div>

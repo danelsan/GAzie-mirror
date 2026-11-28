@@ -139,9 +139,6 @@ ul li ul:empty {
 <div id="dialog_editmenu" title="Modifica Voce Menu" style="display:none;">
   <p class="bg-info"><small>id_menu_module: <span id="dialog_id_menu_module"></span> - id_menu_script: <span id="dialog_id_menu_script"></span></small></p>
   <input type="hidden" id="cmd_id" name="cmd_id">
-  <input type="hidden" id="cmd_link" name="cmd_link">
-  <input type="hidden" id="cmd_label" name="cmd_label">
-  <input type="hidden" id="cmd_descri" name="cmd_descri">
   <input type="hidden" id="edit_id_script" name="id_menu_script">
   <input type="hidden" id="edit_id_module" name="id_menu_module">
   <input type="hidden" id="dialog_modname" name="dialog_modname">
@@ -367,10 +364,6 @@ $(function () {
       var idModule = $li.attr("id_menu_module");
       var visstatus = $li.attr("vis-status");
       var label = $li.children("span.item").text().trim();
-      var titleAttr = $li.attr("title") || "";
-      var partiTitle = titleAttr.split(" url: ");
-      var descri = partiTitle[0] ? partiTitle[0].trim() : "";
-      var link = partiTitle[1] ? partiTitle[1].trim() : "";
       $("span#dialog_id_menu_script").html(idScript);
       $("span#dialog_id_menu_module").html(idModule);
       $("#edit_id_script").val(idScript);
@@ -402,9 +395,9 @@ $(function () {
       $("#edit_label").val(labelCmd);
       $("#edit_link").val(linkCmd);
       $("#edit_descri").val(descriCmd);
-      $("#edit_label").attr("placeholder", label);
-      $("#edit_link").attr("placeholder", link);
-      $("#edit_descri").attr("placeholder", descri);
+      $("#edit_label").attr("placeholder", labelCmd);
+      $("#edit_link").attr("placeholder", linkCmd);
+      $("#edit_descri").attr("placeholder", descriCmd);
       var $targetPos = $(this).data("targetPos");
       if ($targetPos && $targetPos.length) {
         $(this).dialog("option", "position", {
@@ -476,25 +469,34 @@ $(function () {
         }
       },
       {
+        id: "btn_update_item",
         text: "Conferma",
         class: "btn btn-warning",
         click: function() {
           var $dialog = $(this);
-          var data = {
+          var data = JSON.stringify({
+            update_item: $("#dialog_modname").val(),
             lang_id: $('#lang_id').val(),
             id_menu_script: $("#edit_id_script").val(),
             id_menu_module: $("#edit_id_module").val(),
             label: $("#edit_label").val(),
             link: $("#edit_link").val(),
             descri: $("#edit_descri").val()
-          };
-          console.log("Dati pronti per il salvataggio:", data);
-          /*
-          $.post("menu_ajax.php", data, function(risposta) {
-            $dialog.dialog("close");
-            window.location.reload();
           });
-          */
+          //console.log("Dati pronti per il salvataggio:" + data);
+          $.post("menu_ajax.php", data, function(res) {
+            var nErr = res.error.length;
+            if (nErr >= 1 ) {
+              res.error.forEach((err) => {
+                console.log(err + "\n");
+              });
+              $("#btn_update_item").button("enable");
+            } else {
+              console.log("Dati giusti per l'aggiornamento:" + data);
+              $dialog.dialog("close");
+              window.location.reload();
+            }
+          });
         }
       }
     ]

@@ -15,9 +15,10 @@ header('Content-Type: application/json');
 // Legge il payload JSON inviato da AJAX
 $input = file_get_contents('php://input');
 $form_data = json_decode($input, true);
-if (!$form_data || ( !isset($form_data['elem']) && !isset($form_data['status_toggle']) )) {
+if (!$form_data || ( !isset($form_data['elem']) && !isset($form_data['status_toggle']) && !isset($form_data['update_item']))) {
   http_response_code(400);
   echo json_encode(['status' => 'error', 'message' => 'Dati non validi']);
+  error_log ("Dati non validi \n");
   exit;
 }
 
@@ -30,13 +31,15 @@ try {
     } else {
       gaz_dbi_put_row($gTables['menu_module'],'id',$form_data['id_menu_module'],'status',$status);
     }
-  } else if ($form_data['mode'] === 'm2') { // ordinare il menù 2: cambio solo  weight di menu_module
+    echo json_encode(['status' => 'success', 'error' => []]);
+  } else if (isset($form_data['mode']) && $form_data['mode'] === 'm2') { // ordinare il menù 2: cambio solo  weight di menu_module
     $order = 5;
     foreach ($form_data['elem'] as $el) {
       gaz_dbi_put_row($gTables['menu_module'],'id',$el['id_menu_module'],'weight',$order);
       $order += 5;
     }
-  } else if ($form_data['mode'] === 'm3') { // qui non so cosa è stato spostato quindi devo riprendere tutto il menù e controllare se e cosa è cambiato paragonandolo al contenuto del db
+    echo json_encode(['status' => 'success', 'error' => []]);
+  } else if (isset($form_data['mode']) && $form_data['mode'] === 'm3') { // qui non so cosa è stato spostato quindi devo riprendere tutto il menù e controllare se e cosa è cambiato paragonandolo al contenuto del db
     $menu_module_data = getMenuData(intval($form_data['lang']))[$form_data['modname']]['db_menu'];
     $moved = [];
     $i=0;
@@ -79,7 +82,7 @@ try {
     // foreach($moved as $dbv){
     //  error_log (json_encode($dbv)."\n");
     // }
-    error_log (json_encode($m2_mod)."\n");
+    // error_log (json_encode($m2_mod)."\n");
     // da questo momento in poi ho i dati per poter effettuare le modifiche alla/e tabella/e
     // gli intermedi tra il primo e l'ultimo dovranno fare solo degli shift tramite la colonna weight di menu_script, senza cambiare mai il riferimento a menu_module
     // il primo o l'ultimo dovrà subire una modifica a secondo che sia stato fatto un spostamento all'interno dello stesso id_menu_module oppure in un altro
@@ -122,11 +125,17 @@ try {
         }
       }
     }
-    //error_log(json_encode($form_data['elem']));
-    foreach ($form_data['elem'] as $el) {
-    }
+    echo json_encode(['status' => 'success', 'error' => []]);
+  } else if (isset($form_data['update_item'])) { // richiesto aggiornamento
+    $bnf = basename(parse_url($form_data['link'],PHP_URL_PATH));
+    $err=[];
+    if (!is_file('../'.$form_data['update_item'].'/'.$bnf)) { $err[]='nofile'; }
+    if (strlen($form_data['label']) < 3) { $err[]='lablen'; }
+    if (strlen($form_data['descri']) < 3) { $err[]='deslen'; }
+    if (strlen($form_data['label']) > strlen($form_data['descri'])) { $err[]='deslab'; }
+    echo json_encode(['error' => $err]);
   }
-  echo json_encode(['status' => 'success', 'data' => $form_data]);
+  //echo json_encode(['status' => 'success', 'data' => $form_data]);
 } catch (Exception $e) {
   http_response_code(500);
   echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);

@@ -144,6 +144,7 @@ ul li ul:empty {
   <input type="hidden" id="edit_id_module" name="id_menu_module">
   <input type="hidden" id="dialog_modname" name="dialog_modname">
   <input type="hidden" id="dialog_status" name="dialog_status">
+  <input type="hidden" id="edit_id_cmd" name="edit_id_cmd">
   <div class="form-group">
     <label for="edit_label">Label</label>
     <input type="text" id="edit_label" name="label" class="form-control" placeholder="">
@@ -187,8 +188,8 @@ ul li ul:empty {
         for ($i = 0; $i <= $nr_db; $i++) {
           $custom_menu_data = $v1['custom_menu'][$i]; // dati personalizzati, provenienti dalla tabella del db
           // prendo la label dalla personalizzazione (se esistente)
-          $label = ( $custom_menu_data['label'] && strlen($custom_menu_data['label']) > 2 ) ? $custom_menu_data['label'] : $v1['db_menu'][$i]['file_label'];
-          $cmd_data = $custom_menu_data ? ' cmd_id='.$custom_menu_data['id'].' cmd_label="'.$custom_menu_data['label'].'" cmd_link="'.$custom_menu_data['link'].'" cmd_descri="'.$custom_menu_data['descri'].'"' : ' cmd_id=0 cmd_label="" cmd_link="" cmd_descri=""';
+          $label = ( isset($custom_menu_data['label']) && strlen($custom_menu_data['label']) > 2 ) ? $custom_menu_data['label'] : $v1['db_menu'][$i]['file_label'];
+          $cmd_data = isset($custom_menu_data['id']) ? ' cmd_id='.$custom_menu_data['id'].' cmd_label="'.$custom_menu_data['label'].'" cmd_link="'.$custom_menu_data['link'].'" cmd_descri="'.$custom_menu_data['descri'].'"' : ' cmd_id=0 cmd_label="'.$v1['db_menu'][$i]['file_label'].'" cmd_link="'.$v1['db_menu'][$i]['link'].'" cmd_descri="'.$v1['db_menu'][$i]['file_title'].'"';
           if ($v1['db_menu'][$i]['id_menu_script'] >= 1 || ( $v1['db_menu'][$i]['id_menu_script'] == 0 && ( !isset($v1['db_menu'][($i+1)]['id_menu_script']) || $v1['db_menu'][($i+1)]['id_menu_script'] == 0 ) ) ) {
             $eye = '<i class="glyphicon glyphicon-eye-'.($v1['db_menu'][$i]['status'] >= 1 ? 'open text-success' : 'close text-danger').'"></i>';
           } else {
@@ -395,6 +396,7 @@ $(function () {
       }
 
 
+      $("#edit_id_cmd").val(idCmd);
       $("#edit_label").val(labelCmd);
       $("#edit_link").val(linkCmd);
       $("#edit_descri").val(descriCmd);
@@ -441,6 +443,7 @@ $(function () {
         class: "btn",
         click: function() {
           var $dialog = $(this);
+          $("#edit_id_cmd").val('0');
           $("#edit_label").val('');
           $("#edit_link").val('');
           $("#edit_descri").val('');
@@ -464,6 +467,7 @@ $(function () {
         class: "btn btn-default",
         click: function() {
           $("#dialog_error_msg").hide().text("");
+          $("#edit_id_cmd").val('0');
           $("#edit_label").val('');
           $("#edit_link").val('');
           $("#edit_descri").val('');
@@ -482,6 +486,7 @@ $(function () {
           var data = JSON.stringify({
             update_item: $("#dialog_modname").val(),
             lang_id: $('#lang_id').val(),
+            id_cmd: $("#edit_id_cmd").val(),
             id_menu_script: $("#edit_id_script").val(),
             id_menu_module: $("#edit_id_module").val(),
             label: $("#edit_label").val(),
@@ -508,7 +513,7 @@ $(function () {
               $("#dialog_error_msg").text(mErr).fadeIn();
               $("#btn_update_item").button("enable");
             } else {
-              console.log("Dati giusti per l'aggiornamento:" + data);
+              //console.log("Dati giusti per l'aggiornamento:" + data);
               $dialog.dialog("close");
               window.location.reload();
             }
@@ -533,6 +538,7 @@ $(function () {
   $(document).on("click", ".btn-edit", function(e) {
     if ($("#dialog_editmenu").dialog("isOpen")) {
       $("#dialog_editmenu").dialog("close");
+      $("#edit_id_cmd").val('0');
       $("#edit_label").val('');
       $("#edit_link").val('');
       $("#edit_descri").val('');

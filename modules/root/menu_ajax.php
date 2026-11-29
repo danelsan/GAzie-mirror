@@ -139,7 +139,11 @@ try {
       } else { // m3
         gaz_dbi_query("UPDATE ".$gTables['menu_script']." SET link = '".$form_data['link']."' WHERE id_menu = ".$form_data['id_menu_module']." AND id = ".$form_data['id_menu_script']);
       }
-      gaz_dbi_query("UPDATE ".$gTables['menu_custom_data']." SET link = '".$form_data['link']."', label = '".$form_data['label']."', descri = '".$form_data['descri']."'  WHERE id_menu_module = '".$form_data['id_menu_module']."' AND id_menu_script = '".$form_data['id_menu_script']."' AND lang_id = ".$form_data['lang_id']);
+      if ($form_data['id_cmd']>=1) {
+        gaz_dbi_query("UPDATE ".$gTables['menu_custom_data']." SET link = '".$form_data['link']."', label = '".$form_data['label']."', descri = '".$form_data['descri']."'  WHERE id_menu_module = '".$form_data['id_menu_module']."' AND id_menu_script = '".$form_data['id_menu_script']."' AND lang_id = ".$form_data['lang_id']);
+      } else { // ho il menù solo sui file menu.language.php lo aggiungo
+        gaz_dbi_query("INSERT IGNORE INTO ".$gTables['menu_custom_data']." (`link`,`label`,`descri`,`id_menu_module`,`id_menu_script`,`lang_id`) VALUES ( '".$form_data['link']."', '".$form_data['label']."', '".$form_data['descri']."', '".$form_data['id_menu_module']."', '".$form_data['id_menu_script']."', ".$form_data['lang_id'].")");
+      }
     }
     echo json_encode(['error' => $err]);
 

@@ -15,7 +15,7 @@ header('Content-Type: application/json');
 // Legge il payload JSON inviato da AJAX
 $input = file_get_contents('php://input');
 $form_data = json_decode($input, true);
-if (!$form_data || ( !isset($form_data['elem']) && !isset($form_data['status_toggle']) && !isset($form_data['update_item']))) {
+if (!$form_data || ( !isset($form_data['elem']) && !isset($form_data['status_toggle']) && !isset($form_data['update_item']) && !isset($form_data['add_item']))) {
   http_response_code(400);
   echo json_encode(['status' => 'error', 'message' => 'Dati non validi']);
   error_log ("Dati non validi \n");
@@ -143,6 +143,22 @@ try {
         gaz_dbi_query("UPDATE ".$gTables['menu_custom_data']." SET link = '".$form_data['link']."', label = '".$form_data['label']."', descri = '".$form_data['descri']."'  WHERE id_menu_module = '".$form_data['id_menu_module']."' AND id_menu_script = '".$form_data['id_menu_script']."' AND lang_id = ".$form_data['lang_id']);
       } else { // ho il menù solo sui file menu.language.php lo aggiungo
         gaz_dbi_query("INSERT IGNORE INTO ".$gTables['menu_custom_data']." (`link`,`label`,`descri`,`id_menu_module`,`id_menu_script`,`lang_id`) VALUES ( '".$form_data['link']."', '".$form_data['label']."', '".$form_data['descri']."', '".$form_data['id_menu_module']."', '".$form_data['id_menu_script']."', ".$form_data['lang_id'].")");
+      }
+    }
+    echo json_encode(['error' => $err]);
+
+  } else if (isset($form_data['add_item'])) { // richiesta aggiunta voce di menù lo farò in tutte le lingue disponibili
+    $bnf = basename(parse_url($form_data['link'],PHP_URL_PATH));
+    $err=[];
+    if (!is_file('../'.$form_data['add_item'].'/'.$bnf)) { $err[]='nofile'; }
+    if (strlen($form_data['label']) < 3) { $err[]='lablen'; }
+    if (strlen($form_data['descri']) < 3) { $err[]='deslen'; }
+    if (strlen($form_data['label']) > strlen($form_data['descri'])) { $err[]='deslab'; }
+    //error_log(json_encode($form_data));
+    if (count($err) <= 0) { // non ci sono errori posso procedere all'aggiornamento
+      // qui dovrò aggiungere sempre un menu_custom_data, un menu_module ed eventualmente un menu script
+      if ($form_data['id_menu_module'] == 0 ) { // m1
+        //gaz_dbi_query("INSERT IGNORE INTO ".$gTables['menu_custom_data']." (`link`,`label`,`descri`,`id_menu_module`,`id_menu_script`,`lang_id`) VALUES ( '".$form_data['link']."', '".$form_data['label']."', '".$form_data['descri']."', '".$form_data['id_menu_module']."', '".$form_data['id_menu_script']."', ".$form_data['lang_id'].")");
       }
     }
     echo json_encode(['error' => $err]);

@@ -123,7 +123,9 @@ ul li ul:empty {
     border: 1px dashed #ccc;
     background-color: #f9f9f9;
 }
-
+li.ui-sortable-handle > span.item {
+ cursor: ns-resize;
+}
 </style>
 <form method="POST" name="myform">
 
@@ -158,6 +160,26 @@ ul li ul:empty {
     <input type="text" id="edit_descri" name="descri" class="form-control" placeholder="">
   </div>
 </div>
+
+
+<div id="dialog_addmenu" title="Aggiungi Voce Menu" style="display:none;">
+  <p id="dialog_error_add" class="alert" style="padding: 8px; margin-bottom: 10px;"></p>
+  <input type="hidden" id="add_id_menumodule" name="add_id_menumodule">
+  <input type="hidden" id="add_modname" name="add_modname">
+  <div class="form-group">
+    <label for="add_label">Label</label>
+    <input type="text" id="add_label" name="label" class="form-control" placeholder="">
+  </div>
+  <div class="form-group">
+    <label for="add_link">Link</label>
+    <input type="text" id="add_link" name="link" class="form-control" placeholder="">
+  </div>
+  <div class="form-group">
+    <label for="add_descri">Descrizione</label>
+    <input type="text" id="add_descri" name="descri" class="form-control" placeholder="">
+  </div>
+</div>
+
 <div class="container-fluid">
     <div class="text-center"><b>
     <?php
@@ -176,8 +198,9 @@ ul li ul:empty {
         <div class="row align-items-start mb-5">
         <div class="col-md-6">
           <div class="card">
-            <div class="card-header">
-              <h4 class="card-title" <?= 'style="background-color: '.$bgcol.'; color: #000;"' ?>><img src="../<?= $k1.'/'.$k1 ?>.svg" height=40 > <?= $v1['file_menu']['name'] ?></h4>
+            <div class="card-header row">
+              <div class="col-xs-9 text-bold" <?= 'style="background-color: '.$bgcol.'; color: #000;"' ?>><img src="../<?= $k1.'/'.$k1 ?>.svg" height=40 > <?= $v1['file_menu']['name'] ?></div>
+              <div class="col-xs-3 text-bold"><div class="btn btn-sm btn-info add-menu" m-val="<?= $k1 ?>" id-menumodule="0" title="Aggiungi una voce di menù livello 2"> <i class="glyphicon glyphicon-plus"></i></div></div>
             </div>
             <div class="card-body p-0">
         <?php
@@ -202,10 +225,10 @@ ul li ul:empty {
           $elem_li = '<li title="'.$v1['db_menu'][$i]['file_title'].' url: '.$v1['db_menu'][$i]['link'].'" id_menu_script='.$id_script.' vis-status='.$v1['db_menu'][$i]['status'].' id_menu_module='.$v1['db_menu'][$i]['id_menu_module'].$cmd_data.'><span class="item" script-connector="'.$k1.'-'.$name_script.'">'.$label.' </span> <button type="button" class="btn btn-xs btn-edit"><i class="glyphicon glyphicon-edit"></i></button> '.$eye;
           if ( $id_script == 0 && $prev_id_script == 9999 ){
             // primo menu livello 2
-            echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul id="sortbox-'.$k1.'" class="lista-modulo">'.$elem_li."<ul>\n";
+            echo "<!-- INIZIO SPECCHIETTO ORDINABILE-->\n".'<ul id="sortbox-'.$k1.'" class="lista-modulo">'.$elem_li.' <span class="text-info add-menu" title="Aggiungi una voce di menù livello 3" m-val="'.$k1.'" id-menumodule="'.$v1['db_menu'][$i]['id_menu_module'].'"> <i class="glyphicon glyphicon-plus"> </i> </span> <ul>';
           } else if ( $id_script < 1 ) {
             // successivi livello 2 - chiudo e riapro ul
-            echo "</ul></li>\n".$elem_li."<ul>\n";
+            echo "</ul></li>\n".$elem_li.' <span class="text-info add-menu" title="Aggiungi una voce di menù livello 3" m-val="'.$k1.'" id-menumodule="'.$v1['db_menu'][$i]['id_menu_module'].'" > <i class="glyphicon glyphicon-plus"> </i> </span> <ul>';
           } else {
             // menu livello 3
             echo $elem_li."</li>";
@@ -531,10 +554,17 @@ $(function () {
         var nomeScript = $(this).text().trim();
         $("#edit_link").val(nomeScript);
       }
+    } else if ($("#dialog_addmenu").dialog("isOpen")) {
+      var dia_modname = $("#add_modname").val();
+      var scr_modname = $(this).attr('script-connector').split('-')[0].trim();
+      if ( dia_modname == scr_modname ) {
+        var nomeScript = $(this).text().trim();
+        $("#add_link").val(nomeScript);
+      }
     }
   });
 
-  // Apertura dialog al click
+  // Apertura dialog per edit al click
   $(document).on("click", ".btn-edit", function(e) {
     if ($("#dialog_editmenu").dialog("isOpen")) {
       $("#dialog_editmenu").dialog("close");
@@ -550,6 +580,125 @@ $(function () {
     $("#dialog_modname").val(modname);
     e.preventDefault();
     $("#dialog_editmenu").data("triggerBtn",$(this)).data("targetPos",$("#" + id_position)).dialog("open");;
+  });
+
+
+  $("#dialog_addmenu").dialog({
+    autoOpen: false,
+    modal: false,
+    width: 400,
+    open: function(event, ui) {
+      $("#dialog_error_add").hide().text("");
+      $("#dialog_error_add").addClass('alert-info').text('Verranno aggiunte in tutte le lingue ma non tradotte').fadeIn(2000);
+      var $btn = $(this).data("triggerBtn");
+      var $targetPos = $(this).data("targetPos");
+      if ($targetPos && $targetPos.length) {
+        $(this).dialog("option", "position", {
+          my: "right top",
+          at: "left top",
+          of: $targetPos,
+          collision: "fit none" // Impedisce che venga spinto troppo in alto fuori dall'allineamento
+        });
+
+        // Fa scorrere la pagina in modo fluido fino all'altezza del dialog (con 20px di margine in alto)
+        var $dialogWidget = $(this).dialog("widget");
+        var dialogTop = $dialogWidget.offset().top;
+        var dialogBottom = dialogTop + $dialogWidget.outerHeight();
+        var windowTop = $(window).scrollTop();
+        var windowBottom = windowTop + $(window).height();
+
+        // Esegue lo scroll solo se il dialog esce dal bordo inferiore (o superiore) della finestra
+        if (dialogBottom > windowBottom || dialogTop < windowTop) {
+          $("html, body").animate({
+            scrollTop: dialogTop - 20
+          }, 300);
+        }
+      }
+      var modname = $targetPos.attr('id').replace('scriptlist-','');
+      $('td.right-box[script-connector^="' + modname + '"]').addClass("add-pointer");
+    },
+    close: function(event, ui) {
+      $('td.right-box[script-connector]').removeClass("add-pointer");
+      var $btn = $(this).data("triggerBtn");
+      if ($btn) {
+        $btn.closest("li").children("span.item").removeClass("evidenziato");
+      }
+    },
+  buttons: [
+    {
+      text: "Annulla/chiudi",
+      class: "btn btn-default",
+      click: function() {
+        $("#dialog_error_add").hide().text("");
+        $("#add_label").val('');
+        $("#add_link").val('');
+        $("#add_descri").val('');
+        $("#add_modname").val('');
+        $("#add_id_menumodule").val('');
+        $(this).dialog("close");
+      }
+    },
+    {
+      id: "btn_add_item",
+      text: "Conferma",
+      class: "btn btn-warning",
+      click: function() {
+        $("#dialog_error_add").hide().text("");
+        var $dialog = $(this);
+        var data = JSON.stringify({
+          add_item: $("#add_modname").val(),
+          id_menu_module: $("#add_id_menumodule").val(),
+          label: $("#add_label").val(),
+          link: $("#add_link").val(),
+          descri: $("#add_descri").val()
+        });
+        //console.log("Dati pronti per il salvataggio:" + data);
+        $.post("menu_ajax.php", data, function(res) {
+          var nErr = res.error.length;
+          if (nErr >= 1 ) {
+            var mErr = 'Errore: ';
+            res.error.forEach((err) => {
+              if (err=='nofile') {
+                mErr += 'Script PHP inesistente - ';
+              } else if (err=='lablen') {
+                mErr += 'Label corta - ';
+              } else if (err=='deslen') {
+                mErr += 'Descrizione corta - ';
+              } else if (err=='deslab') {
+                mErr += 'Descrizione più corta di label';
+              }
+              //console.log(err + "\n");
+            });
+            $("#dialog_error_add").removeClass("alert-info").addClass("alert-danger").text(mErr).fadeIn(2000);
+            $("#btn_add_item").button("enable");
+          } else {
+            //console.log("Dati giusti per l'aggiornamento:" + data);
+            $dialog.dialog("close");
+            window.location.reload();
+          }
+        });
+      }
+    }
+  ]
+  });
+
+
+  // Apertura dialog per aggiunte al click
+  $(document).on("click", ".add-menu", function(e) {
+    if ($("#dialog_addmenu").dialog("isOpen")) {
+      $("#dialog_addmenu").dialog("close");
+      $("#add_label").val('');
+      $("#add_link").val('');
+      $("#add_descri").val('');
+      $("#add_modname").val('');
+      $("#add_id_menumodule").val('');
+    }
+    var modname = $(this).attr('m-val');
+    var id_position = 'scriptlist-' + modname;
+    $("#add_modname").val(modname);
+    $("#add_id_menumodule").val($(this).attr('id-menumodule'));
+    e.preventDefault();
+    $("#dialog_addmenu").data("triggerBtn",$(this)).data("targetPos",$("#" + id_position)).dialog("open");;
   });
 
 });

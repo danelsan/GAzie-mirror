@@ -148,18 +148,33 @@ try {
     echo json_encode(['error' => $err]);
 
   } else if (isset($form_data['add_item'])) { // richiesta aggiunta voce di menù lo farò in tutte le lingue disponibili
+    $rs_lang = gaz_dbi_query('SELECT * FROM ' . $gTables['languages'].' WHERE 1 ORDER BY lang_id');
     $bnf = basename(parse_url($form_data['link'],PHP_URL_PATH));
     $err=[];
     if (!is_file('../'.$form_data['add_item'].'/'.$bnf)) { $err[]='nofile'; }
     if (strlen($form_data['label']) < 3) { $err[]='lablen'; }
     if (strlen($form_data['descri']) < 3) { $err[]='deslen'; }
     if (strlen($form_data['label']) > strlen($form_data['descri'])) { $err[]='deslab'; }
-    //error_log(json_encode($form_data));
+    error_log(json_encode($form_data)."\n");
+    $module = gaz_dbi_get_row($gTables['module'],'name',$form_data['add_item']);
     if (count($err) <= 0) { // non ci sono errori posso procedere all'aggiornamento
-      // qui dovrò aggiungere sempre un menu_custom_data, un menu_module ed eventualmente un menu script
-      if ($form_data['id_menu_module'] == 0 ) { // m1
-        //gaz_dbi_query("INSERT IGNORE INTO ".$gTables['menu_custom_data']." (`link`,`label`,`descri`,`id_menu_module`,`id_menu_script`,`lang_id`) VALUES ( '".$form_data['link']."', '".$form_data['label']."', '".$form_data['descri']."', '".$form_data['id_menu_module']."', '".$form_data['id_menu_script']."', ".$form_data['lang_id'].")");
+      // qui dovrò aggiungere sempre un rigo per ogni lingua su menu_custom_data ed un menu_module oppure un menu script
+      if ($form_data['id_menu_module'] <= 0 ) { // sto inserendo un m2
+        $rs_maxmm = gaz_dbi_query("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM ".$gTables['menu_module']);
+        $id_mm = gaz_dbi_fetch_assoc($rs_maxmm);
+        $sql="INSERT INTO ".$gTables['menu_module']." (`id`,`id_module`,`link`,`translate_key`,`weight`,`status`) SELECT ".$id_mm['id'].", ". $module['id'].", '".$form_data['link']."',0, COALESCE(MAX(weight), 0) + 5 ,1 FROM ".$gTables['menu_module']." WHERE  `id_module` = ".$module['id'];
+        gaz_dbi_query($sql);
+        $lidmod = $id_mm['id'];
+        $lidscr = 0;
+      } else { // inserisco in  menu_script solo se id_menu_module è >=1 ovvero sto inserendo un m3
+        $lidmod = $form_data['id_menu_module'];
+        gaz_dbi_query("INSERT INTO ".$gTables['menu_script']." (`id_menu`,`link`,`translate_key`,`weight`,`status`) SELECT ". $lidmod.", '".$form_data['link']."',0, COALESCE(MAX(weight), 0) + 5 ,1 FROM ".$gTables['menu_script']." WHERE  `id_menu` = ".$lidmod);
+        $lidscr = gaz_dbi_last_id();
       }
+      while ($lang = gaz_dbi_fetch_array($rs_lang)) {
+        gaz_dbi_query("INSERT INTO ".$gTables['menu_custom_data']." (`link`,`label`,`descri`,`id_menu_module`,`id_menu_script`,`lang_id`) VALUES ( '".$form_data['link']."', '".$form_data['label']."', '".$form_data['descri']."', ".$lidmod.", ".$lidscr.", ".$lang['lang_id'].")");
+      }
+
     }
     echo json_encode(['error' => $err]);
 

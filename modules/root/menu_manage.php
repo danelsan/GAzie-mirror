@@ -120,11 +120,14 @@ ul li ul {
 
 /* Opzionale: evidenzia la zona quando è vuota per facilitare l'utente */
 ul li ul:empty {
-    border: 1px dashed #ccc;
-    background-color: #f9f9f9;
+  //  border: 1px dashed #ccc;
+  //  background-color: #f9f9f9;
 }
 li.ui-sortable-handle > span.item {
  cursor: ns-resize;
+}
+li.ui-sortable-handle > span.add-menu {
+ cursor: pointer;
 }
 </style>
 <form method="POST" name="myform">
@@ -132,7 +135,7 @@ li.ui-sortable-handle > span.item {
 <input type="hidden" name="hidden_req" id="hidden_req" value="<?= $form['hidden_req'] ?>" />
   <h4><?= $script_transl['title'] ?></h4>
   <ul>
-    <li><b><?= $script_transl['add_item'] ?>:</b> da implementare.</li>
+    <li><b><?= $script_transl['add_item'] ?>:</b> clicca sul segno del + per aggiungere voci di menù sui livelli 2 o 3.</li>
     <li><b><?= $script_transl['upd_item'] ?>:</b> clicca sul bottone verde.</li>
     <li><b><?= $script_transl['del_item'] ?>:</b> da implementare, l'alternativa è nascondere la voce.</li>
     <li><b><?= $script_transl['mov_item'] ?>:</b> cliccare su una voce e trascinarla in alto o in basso nell'ambito dello stesso modulo.</li>

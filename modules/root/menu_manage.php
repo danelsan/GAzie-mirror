@@ -137,7 +137,7 @@ li.ui-sortable-handle > span.add-menu {
   <ul>
     <li><b><?= $script_transl['add_item'] ?>:</b> clicca sul segno del + per aggiungere voci di menù sui livelli 2 o 3.</li>
     <li><b><?= $script_transl['upd_item'] ?>:</b> clicca sul bottone verde.</li>
-    <li><b><?= $script_transl['del_item'] ?>:</b> da implementare, l'alternativa è nascondere la voce.</li>
+    <li><b><?= $script_transl['del_item'] ?>:</b> aprendo il dialog in modifica è possibile sia eliminare che nascondere la voce; nel caso di menù di 2° livello è possibile solo se non vuoto.</li>
     <li><b><?= $script_transl['mov_item'] ?>:</b> cliccare su una voce e trascinarla in alto o in basso nell'ambito dello stesso modulo.</li>
   </ul>
 
@@ -181,6 +181,16 @@ li.ui-sortable-handle > span.add-menu {
     <label for="add_descri">Descrizione</label>
     <input type="text" id="add_descri" name="descri" class="form-control" placeholder="">
   </div>
+</div>
+
+<div id="dialog_delmenu" title="Conferma eliminazione" style="display:none">
+  <input type="hidden" id="del_id_cmd" name="del_id_cmd">
+  <input type="hidden" id="del_id_script" name="del_id_script">
+  <input type="hidden" id="del_id_module" name="del_id_module">
+  <p>Label:</p>
+  <p class="ui-state-highlight" id="del_label"></p>
+  <p>Descrizione:</p>
+  <p class="ui-state-highlight" id="del_descri"></p>
 </div>
 
 <div class="container-fluid">
@@ -420,8 +430,11 @@ $(function () {
           .addClass("btn-danger")
           .html('<div title="Rendi visibile">Nascosto <i class="glyphicon glyphicon-eye-close"></i></div>');
       }
-
-
+      if (visstatus < 9) {
+        $("#btn_delete_item").addClass("btn-danger").html('<div title="Elimina"><i class="glyphicon glyphicon-trash"></i></div>').fadeIn();
+      } else {
+        $("#btn_delete_item").hide().text("");
+      }
       $("#edit_id_cmd").val(idCmd);
       $("#edit_label").val(labelCmd);
       $("#edit_link").val(linkCmd);
@@ -463,6 +476,25 @@ $(function () {
       }
     },
     buttons: [
+      {
+        id: "btn_delete_item",
+        text: "",
+        class: "btn",
+        click: function() {
+          var $dialog = $(this);
+          $("#del_id_cmd").val($("#edit_id_cmd").val());
+          $("#del_id_script").val($("#edit_id_script").val());
+          $("#del_id_module").val($("#edit_id_module").val());
+          $("p#del_label").html($("#edit_label").val());
+          $("p#del_descri").html($("#edit_descri").val());
+          $("#edit_label").val('');
+          $("#edit_link").val('');
+          $("#edit_descri").val('');
+          $("#dialog_modname").val('');
+          $(this).dialog("close");
+          $("#dialog_delmenu").dialog("open");
+        }
+      },
       {
         id: "btn_toggle_vis",
         text: "Visibilità",
@@ -547,6 +579,39 @@ $(function () {
         }
       }
     ]
+  });
+
+  $("#dialog_delmenu").dialog({
+    autoOpen: false,
+    modal: true,
+    width: 400,
+    open: function(event, ui) {
+    },
+    buttons: {
+      close: {
+        text:'Non eliminare',
+        'class':'btn btn-default',
+        click:function() {
+          $(this).dialog("close");
+        }
+      },
+      delete:{
+        text:'Elimina',
+        'class':'btn btn-danger',
+        click:function (event, ui) {
+          var $dialog = $(this);
+          var data = JSON.stringify({
+            del_item: $("#del_id_cmd").val(),
+            id_menu_script: $("#del_id_script").val(),
+            id_menu_module: $("#del_id_module").val()
+          });
+          $.post("menu_ajax.php", data, function(res) {
+            $dialog.dialog("close");
+            window.location.reload();
+          });
+        }
+      }
+    }
   });
 
   $('td.right-box[script-connector]').click(function() {

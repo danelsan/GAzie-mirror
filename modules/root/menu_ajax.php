@@ -15,7 +15,7 @@ header('Content-Type: application/json');
 // Legge il payload JSON inviato da AJAX
 $input = file_get_contents('php://input');
 $form_data = json_decode($input, true);
-if (!$form_data || ( !isset($form_data['elem']) && !isset($form_data['status_toggle']) && !isset($form_data['update_item']) && !isset($form_data['add_item']))) {
+if (!$form_data || ( !isset($form_data['elem']) && !isset($form_data['status_toggle']) && !isset($form_data['update_item']) && !isset($form_data['add_item'])&& !isset($form_data['del_item']))) {
   http_response_code(400);
   echo json_encode(['status' => 'error', 'message' => 'Dati non validi']);
   error_log ("Dati non validi \n");
@@ -69,14 +69,11 @@ try {
     }
     if ( $primo['db']['id_menu_script'] == $ultim['fr']['id_menu_script'] && $primo['db']['id_menu_script'] > 0 ) { // discesa, ovvero il primo elemento sul db me lo ritrovo sull'ultimo del form
       $new_weight = $ultim['db']['weight']+1;
-      // error_log( 'new_weight:'.$new_weight." discesa\n");
       $updw = -1;
     } else if ( $ultim['db']['id_menu_script'] == $primo['fr']['id_menu_script'] && $ultim['db']['id_menu_script'] > 0 ) { // salita, ovvero il primo elemento sul form è quello che stava
       $new_weight = $primo['db']['weight']-1;
-      // error_log ('new_weight:'.$new_weight." salita\n");
       $updw = 1;
     } else {
-      // error_log( "Errore: non può non essere stato spostato nulla! \n");
     }
 
     // foreach($moved as $dbv){
@@ -155,7 +152,6 @@ try {
     if (strlen($form_data['label']) < 3) { $err[]='lablen'; }
     if (strlen($form_data['descri']) < 3) { $err[]='deslen'; }
     if (strlen($form_data['label']) > strlen($form_data['descri'])) { $err[]='deslab'; }
-    error_log(json_encode($form_data)."\n");
     $module = gaz_dbi_get_row($gTables['module'],'name',$form_data['add_item']);
     if (count($err) <= 0) { // non ci sono errori posso procedere all'aggiornamento
       // qui dovrò aggiungere sempre un rigo per ogni lingua su menu_custom_data ed un menu_module oppure un menu script
@@ -178,6 +174,17 @@ try {
     }
     echo json_encode(['error' => $err]);
 
+  } else if (isset($form_data['del_item'])) { // richiesta di eliminazione voce di menù, lo farò in tutte le lingue disponibili
+    if ($form_data['del_item'] >= 1 ) { // ho anche il riferimento alle traduzioni su menu_custom_data, cancello tutte le lingue
+      gaz_dbi_query ("DELETE FROM ".$gTables['menu_custom_data']." WHERE id_menu_module = ".$form_data['id_menu_module']." AND id_menu_script = ".$form_data['id_menu_script']);
+    }
+    if ($form_data['id_menu_module'] >= 1 && $form_data['id_menu_script'] == 0) { // è un menù di livello 2
+      gaz_dbi_query ("DELETE FROM ".$gTables['menu_module']." WHERE id = ".$form_data['id_menu_module']);
+    }
+    if ($form_data['id_menu_script'] >= 1 ) {
+      gaz_dbi_query ("DELETE FROM ".$gTables['menu_script']." WHERE id = ".$form_data['id_menu_script']);
+    }
+    echo json_encode(['status' => 'success', 'error' => []]);
   }
   //echo json_encode(['status' => 'success', 'data' => $form_data]);
 } catch (Exception $e) {

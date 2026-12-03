@@ -343,7 +343,7 @@ if (!empty($msg)) {
     <li class="<?php echo $form['tab']=='commer'?'active':''; ?>"><a data-toggle="pill" class="tabtoggle" href="#commer">Impostazioni</a></li>
     <li style="float: right;"><input class="btn btn-warning" name="Submit" type="submit" value="<?php echo ucfirst($script_transl[$toDo]); ?>"></li>
   </ul>
-  <div class="tab-content">
+  <div class="tab-content gz-anagra-form">
     <div id="home" class="tab-pane fade <?php echo $form['tab']=='home'?'in active':''; ?>">
         <div class="row">
             <div class="col-md-12">

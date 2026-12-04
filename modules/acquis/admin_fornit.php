@@ -336,7 +336,7 @@ if (!empty($msg)) {
     echo '</table></div>';
 }
 ?>
-<div class="panel panel-default gaz-table-form div-bordered">
+<div class="panel panel-default div-bordered">
   <div class="container-fluid">
   <ul class="nav nav-pills">
     <li class="<?php echo $form['tab']=='home'?'active':''; ?>"><a data-toggle="pill" class="tabtoggle" href="#home">Anagrafica</a></li>

@@ -619,9 +619,13 @@ label {
     margin: 2px 2px 0 0;
 }
 
-.navbar-nav.sm-collapsible{
-    background-color: #fff;
-    max-width: 300px
+.navbar-nav.sm-collapsible a.has-submenu {
+	padding-right: 10px;
+	padding-left: 10px;
+}
+
+.nav > li#user-position {
+	margin: 3px;
 }
 
 .navbar-fixed-top .navbar-collapse {

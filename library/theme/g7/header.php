@@ -98,7 +98,7 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
       }
       div.blink{
         animation:blink 700ms infinite alternate;
-        padding-top:10px;
+        margin: 3px;
       }
       div.blink>a.btn{
         padding:5px;

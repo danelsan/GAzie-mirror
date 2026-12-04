@@ -68,7 +68,7 @@ function menu_alerts_check(mod,title,button,label,link,style){
     // faccio append solo se già non esiste
 	style = style || 0;
     if (style && style.length >= 2) { // solo se style è valorizzato faccio l'alert sul menu
-        $("div.blink").html( '<a mod="'+mod+'" class="btn btn-'+style+' dialog_menu_alerts" title="'+title.replace(/(<([^>]+)>)/ig,"")+'" >'+button+'</a>').click(function() {
+      $("div.blink").html( '<a mod="'+mod+'" class="btn btn-'+style+' dialog_menu_alerts" title="'+title.replace(/(<([^>]+)>)/ig,"")+'" >'+button+'</a>').click(function() {
 			$("p#diatitle").html(title);
 			$( "#dialog_menu_alerts" ).dialog({
                 title: button ,
@@ -197,9 +197,6 @@ function opendoc(module) {
         </a>
     </div>
 
-	<div class="blink" align="center" style="position:absolute; right:3px; padding:2px;"></div>
-
-
     <div class="collapse navbar-collapse">
         <ul class="nav navbar-nav">
             <?php
@@ -250,6 +247,10 @@ function opendoc(module) {
         </li>
         </ul>
         <ul class="nav navbar-nav navbar-right">
+          <!-- notifiche lampeggianti -->
+          <li>
+            <div class="blink"></div>
+          </li>
           <!-- ricerca globale in tutti i moduli (Ctrl+K), tendina gestita da js/custom/global_search.js -->
           <li class="gz-gs hidden-xs">
               <div class="gz-gs-box"><!--  niente form: la barra è già dentro un form, Invio lo gestisce global_search.js -->
@@ -257,6 +258,7 @@ function opendoc(module) {
                   <input type="text" id="gz-gs-input" name="q" autocomplete="off" mode="db" maxlength="50" placeholder="Cerca in GAzie... (Ctrl+K)" title="Ricerca in tutti i moduli. Jolly: * qualsiasi testo, ? un carattere">
               </div>
           </li>
+
 
           <!-- Preferiti -->
           <?php

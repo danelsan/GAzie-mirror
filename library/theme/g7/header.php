@@ -2,6 +2,7 @@
 $pdb = intval(gaz_dbi_get_row($gTables['company_config'], 'var', 'menu_alerts_check')['val']);
 $period = ($pdb < 15)? 60 : $pdb;
 require("../../library/theme/g7/function.php");
+require_once("../root/theme_favorites.lib.php");
 if ( isset($maintenance) && $maintenance!=FALSE && $maintenance!=$_SESSION['user_email'] ) {
 	header("Location: ../../modules/root/maintenance.php");
 	exit();
@@ -35,6 +36,7 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
 		<link rel="apple-touch-startup-image" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon">
 		<link rel="apple-touch-icon-precomposed" sizes="114x114" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon" />
     <link href="../../js/bootstrap/3.4.1/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/g7/smartmenus-master/global_search.css">
     <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/font-awesome/css/font-awesome.min.css">
     <link href="../../<?php echo(STATIC_VERSION);?>js/jquery.ui/jquery-ui.css" rel="stylesheet">
     <link href="../../<?php echo(STATIC_VERSION);?>library/theme/g7/smartmenus-master/bootstrap/jquery.smartmenus.bootstrap.css" rel="stylesheet" />
@@ -88,7 +90,7 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
         background: linear-gradient(to left, #0000005e,#0000 70%);
         background-color: <?php echo hex_color_mod($admin_aziend['colore'],20); ?> ;
       }
-      .company-color {
+      .company-color, navbar-nav.navbar-right > li.dropdown > .dropdown-menu li > a.company-color {
           background-color: #<?php echo $admin_aziend['colore']; ?> ;
       }
       .dropdown-menu > li > a:hover {
@@ -183,7 +185,7 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
         }
 
         function HeadMain($idScript = '', $jsArray = '', $alternative_transl = false, $cssArray = '') {
-            global $module, $admin_aziend, $radix, $gTables, $scriptname, $debug_active;
+            global $module, $admin_aziend, $radix, $gTables, $scriptname, $debug_active,$mod_uri;
             /* - In $idScript si deve passare l'id dell'array submenu (m2) in menu.language.php (per mettere nel tag <TITLE> )
               oltre che il nome del modulo anche quello dello script tradotto
               - In $jsArray di devono passare i nomi dei file javascript che si vogliono caricare e presenti nella directory 'js'

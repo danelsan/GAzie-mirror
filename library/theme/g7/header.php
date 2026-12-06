@@ -186,6 +186,7 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
 
         function HeadMain($idScript = '', $jsArray = '', $alternative_transl = false, $cssArray = '') {
             global $module, $admin_aziend, $radix, $gTables, $scriptname, $debug_active,$mod_uri;
+            $lang_id = gaz_dbi_get_row($gTables['languages'],'title_native', ucfirst($admin_aziend['lang']))['lang_id'];
             /* - In $idScript si deve passare l'id dell'array submenu (m2) in menu.language.php (per mettere nel tag <TITLE> )
               oltre che il nome del modulo anche quello dello script tradotto
               - In $jsArray di devono passare i nomi dei file javascript che si vogliono caricare e presenti nella directory 'js'
@@ -251,19 +252,34 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
                                 }
                             }
                         }
-                        if (isset($row['m3_id']) and $row['m3_id'] > 0) { // è un menu3
+                        if ($row['m3_id'] != null && ($row['m2_status'] <= 0 || $row['m3_status'] <= 0)) {
+                          continue;
+                        }
+                        if (isset($row['m3_id']) && $row['m3_id'] > 0) { // è un menu3
                             if ($ctrl_m2 != $row['m2_id'] and $ctrl_m1 != $row['m1_id']) { // è pure il primo di menu2 e menu1
                                 $menuArray[$row['weight']] = array('link' => '../' . $row['name'] . '/' . $row['link'],
                                     'icon' => '../' . $row['name'] . '/' . $row['icon'],
                                     'name' => $transl[$row['name']]['name'],
                                     'title' => $transl[$row['name']]['title'],
                                     'class' => $row['class']);
+                                $mcd = gaz_dbi_get_row($gTables['menu_custom_data'], 'id_menu_module', $row['m2_id'], "AND id_menu_script = 0 AND lang_id = ".$lang_id );
+                                if ($mcd){
+                                  $m2_link = '../'.$row['name'].'/'.$mcd['link'];
+                                  $transl[$row['name']]['m2'][$row['m2_trkey']][1] = $mcd['label'];
+                                  $transl[$row['name']]['m2'][$row['m2_trkey']][0] = $mcd['descri'];
+                                }
                                 $menuArray[$row['weight']][$row['m2_weight']] = array('link' => '../' . $row['name'] . '/' . $row['m2_link'],
                                     'icon' => '../' . $row['name'] . '/' . $row['m2_icon'],
                                     'name' => $transl[$row['name']]['m2'][$row['m2_trkey']][1],
                                     'title' => $transl[$row['name']]['m2'][$row['m2_trkey']][0],
                                     'class' => $row['m2_class']);
                             } elseif ($ctrl_m2 != $row['m2_id']) { // è solo il primo di menu2
+                                $mcd = gaz_dbi_get_row($gTables['menu_custom_data'], 'id_menu_module', $row['m2_id'], "AND id_menu_script = 0 AND lang_id = ".$lang_id );
+                                if ($mcd){
+                                  $m2_link = '../'.$row['name'].'/'.$mcd['link'];
+                                  $transl[$row['name']]['m2'][$row['m2_trkey']][1] = $mcd['label'];
+                                  $transl[$row['name']]['m2'][$row['m2_trkey']][0] = $mcd['descri'];
+                                }
                                 $menuArray[$row['weight']][$row['m2_weight']] = array('link' => '../' . $row['name'] . '/' . $row['m2_link'],
                                     'icon' => '../' . $row['name'] . '/' . $row['m2_icon'],
                                     'name' => $transl[$row['name']]['m2'][$row['m2_trkey']][1],
@@ -272,6 +288,12 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
                             }
                             // if (!isset($transl[$row['name']]['m3'][$row['m3_trkey']][1])) echo $row['name'] . '/' . $row['m3_link'].'<br>'; // decommentandolo evidenzio gli script con la key indefinita
                             if (!empty($row['m3_link'])){
+                              $mcd = gaz_dbi_get_row($gTables['menu_custom_data'], 'id_menu_module', $row['m2_id'], "AND id_menu_script = ". $row['m3_id']." AND lang_id = ".$lang_id );
+                              if ($mcd){
+                                $m3_link = '../'.$row['name'].'/'.$mcd['link'];
+                                $transl[$row['name']]['m3'][$row['m3_trkey']][1] = $mcd['label'];
+                                $transl[$row['name']]['m3'][$row['m3_trkey']][0] = $mcd['descri'];
+                              }
                               $menuArray[$row['weight']][$row['m2_weight']][$row['m3_weight']] = array('link' => '../' . $row['name'] . '/' . $row['m3_link'],
                               'icon' => '../' . $row['name'] . '/' . $row['m3_icon'],
                               'name' => $transl[$row['name']]['m3'][$row['m3_trkey']][1],
@@ -285,6 +307,12 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
                                 'name' => $transl[$row['name']]['name'],
                                 'title' => $transl[$row['name']]['title'],
                                 'class' => $row['class']);
+                            $mcd = gaz_dbi_get_row($gTables['menu_custom_data'], 'id_menu_module', $row['m2_id'], "AND id_menu_script = 0 AND lang_id = ".$lang_id );
+                            if ($mcd){
+                              $m2_link = '../'.$row['name'].'/'.$mcd['link'];
+                              $transl[$row['name']]['m2'][$row['m2_trkey']][1] = $mcd['label'];
+                              $transl[$row['name']]['m2'][$row['m2_trkey']][0] = $mcd['descri'];
+                            }
                             $menuArray[$row['weight']][$row['m2_weight']] = array('link' => '../' . $row['name'] . '/' . $row['m2_link'],
                                 'icon' => '../' . $row['name'] . '/' . $row['m2_icon'],
                                 'name' => $transl[$row['name']]['m2'][$row['m2_trkey']][1],

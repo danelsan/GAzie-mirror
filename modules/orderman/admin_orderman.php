@@ -1494,6 +1494,8 @@ if ($form['order_type'] <> "AGR") { // Se non è produzione agricola
                     <?php
                   } else {
                     ?><div class="col-sm-1" style="background-color:red; float:right;"> KO</div>
+					<div class="col-sm-3 "  style="background-color:lightcyan;"><?php echo $row['unimis']," ","Necessari: ", number_format(str_replace(",","",$row['quantita_artico_base']),5,",","."); ?>
+                    </div>
                     <input type="hidden" name="quanti_comp<?php echo $nc; ?>" value="ERRORE"> <!-- quantità 	insufficiente componente, ERRORE -->
                     <?php
                     $ko="KO";$submit="NO";

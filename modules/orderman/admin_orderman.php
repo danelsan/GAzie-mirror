@@ -1465,15 +1465,20 @@ if ($form['order_type'] <> "AGR") { // Se non è produzione agricola
 				}else{ // se non è update non escludo nulla
 					$excluded_movmag=0;
 				}
-
+		$n=0;
         while ($row = $rescompo->fetch_assoc()) { // creo gli input dei componenti visualizzandone anche disponibilità di magazzino
-          $nmix=$nc;$mix="";$passrecstoc="";$ko="";
+          $nmix=$nc;$mix="";$passrecstoc="";$ko="";$n++;
           // O0: tutti i componenti provengono dal recipiente selezionato
           if ($form['cod_operazione'] === 'O0') {
               $form['recip_stocc_comp'][$nc] = $form['recip_stocc'];
           }
           if ($form['quantip'] > 0) {
-            ?><div class="container-fluid" style="border: 1px solid green;"><?php
+            ?>
+		<div style="position:relative; border:1px solid #198754; padding:15px; margin-top:15px;">
+  <span class="badge" style="position:absolute; top:-10px; left:10px; background:#fff; color:#337ab7; border:1px solid #337ab7;">
+    <?php echo $n; ?>
+  </span> 
+			<?php
 
             if ($row['SIAN']==1 & isset($form['recip_stocc_comp'][$nc]) && strlen($form['recip_stocc_comp'][$nc])>0){// se c'è un recipiente di stoccaggio del componente
               // il contenuto potrebbe essere una miscela di articoli diversi con lotti e/o senza lotti

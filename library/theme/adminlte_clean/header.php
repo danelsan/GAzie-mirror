@@ -40,6 +40,7 @@ $userName = trim($admin_aziend['user_firstname'] . ' ' . $admin_aziend['user_las
     ?>
     <link rel="icon" href="data:image/x-icon;base64,<?php echo base64_encode((string) @file_get_contents($gzFaviconPath)); ?>" type="image/x-icon">
     <link rel="stylesheet" href="../../js/bootstrap/3.4.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../js/bootstrap/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="../../library/theme/lte/font-awesome/css/font-awesome.min.css">
     <link rel="stylesheet" href="../../library/theme/lte/adminlte/dist/css/AdminLTE.css">
     <link rel="stylesheet" href="../../library/theme/adminlte_clean/style.css?v=<?php echo @filemtime(__DIR__ . '/style.css'); ?>">

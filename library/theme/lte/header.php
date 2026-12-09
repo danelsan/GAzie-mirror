@@ -69,7 +69,7 @@ if (isset( $scriptname) && $scriptname != $prev_script && $scriptname != 'admin.
 
 <!DOCTYPE html>
 <html>
-    <head>
+  <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 		<meta name="mobile-web-app-capable" content="yes">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -89,19 +89,18 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
     $sfondo=base64_encode(@file_get_contents('../../library/images/sfondo.png' ));
 }
 ?>
-    <link rel="icon" href="data:image/x-icon;base64,<?php echo $ico; ?>"  type="image/x-icon" />
-		<link rel="icon" sizes="114x114" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon" />
+    <link rel="icon" href="data:image/x-icon;base64,<?php echo $ico; ?>"  type="image/x-icon">
+		<link rel="icon" sizes="114x114" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon">
 		<link rel="apple-touch-icon" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon">
 		<link rel="apple-touch-startup-image" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon">
-		<link rel="apple-touch-icon-precomposed" sizes="114x114" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon" />
-    <link href="../../js/bootstrap/3.4.1/css/bootstrap.min.css" rel="stylesheet" />
+		<link rel="apple-touch-icon-precomposed" sizes="114x114" href="data:image/x-icon;base64,<?php echo $ico114; ?>"  type="image/x-icon">
+    <link rel="stylesheet" href="../../js/bootstrap/3.4.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../js/bootstrap/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/adminlte/dist/css/global_search.css">
     <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/font-awesome/css/font-awesome.min.css">
     <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/ionicons/css/ionicons.min.css">
     <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/adminlte/dist/css/AdminLTE.css">
-
     <link href="../../<?php echo(STATIC_VERSION);?>js/jquery.ui/jquery-ui.css" rel="stylesheet">
-		<script src="../../js/jquery/jquery-3.8.0.min.js"></script>
     <?php
     if (!empty($admin_aziend['style']) && file_exists("../../library/theme/lte/scheletons/" . $admin_aziend['style'])) {
         $style = $admin_aziend['style'];
@@ -110,8 +109,11 @@ if (file_exists(DATA_DIR.'files/'.$admin_aziend['codice'].'/favicon.ico')) { // 
       echo '<style> pre.xdebug-var-dump { z-index: 820; position: relative; } </style>';
     } ;
     ?>
-        <link href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/scheletons/<?= $style; ?>?v=<?= @filemtime(__DIR__ . "/scheletons/" . $style); ?>" rel="stylesheet" type="text/css" />
-        <link href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/skins/<?= $admin_aziend['skin']; ?>?v=<?= @filemtime(__DIR__ . "/skins/" . $admin_aziend['skin']); ?>" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/scheletons/<?= $style; ?>?v=<?= @filemtime(__DIR__ . "/scheletons/" . $style); ?>">
+    <link rel="stylesheet" href="../../<?php echo(STATIC_VERSION);?>library/theme/lte/skins/<?= $admin_aziend['skin']; ?>?v=<?= @filemtime(__DIR__ . "/skins/" . $admin_aziend['skin']); ?>">
+
+		<script src="../../js/jquery/jquery-3.8.0.min.js"></script>
+
 <?php
     if (!empty($admin_aziend['skin']) && file_exists("../../library/theme/lte/skins/" . $admin_aziend['skin'])) {
         $isblack = strpos($admin_aziend['skin'],'black') === false ? false : true;
@@ -369,8 +371,8 @@ setInterval(menu_check_from_modules,<?php echo intval((int)$period*60000);?>);
         });
     });
 
-</script>
-    </head>
+    </script>
+  </head>
     <?php
     // imposto le opzioni del tema caricando le opzioni del database
 

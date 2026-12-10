@@ -35,35 +35,11 @@ if ( isset( $maintenance ) && $maintenance!=FALSE && $maintenance!=$_SESSION['us
 	exit();
 }
 
-if (!strstr($_SERVER["REQUEST_URI"], "login_admin") == "login_admin.php") {
-    $_SESSION['lastpage'] = $_SERVER["REQUEST_URI"];
-}
-global $module;
-$prev_script = '';
-$menuclass = ' class="FacetMainMenu" ';
 $style = 'default.css';
 $skin = 'default.css';
 if (isset($_POST['logout'])) {
     header("Location: logout.php");
     exit;
-}
-
-if (isset( $scriptname) && $scriptname != $prev_script && $scriptname != 'admin.php' ) { // aggiorno le statistiche solo in caso di cambio script
-    $result = gaz_dbi_dyn_query("*", $gTables['menu_usage'], ' adminid="' . $admin_aziend["user_name"] . '" AND company_id="' . $admin_aziend['company_id'] . '" AND link="' . $mod_uri . '" ', ' adminid', 0, 1);
-    $value = array();
-    if (gaz_dbi_num_rows($result) == 0) {
-        $value['transl_ref'] = get_transl_referer($mod_uri);
-        $value['adminid'] = $admin_aziend["user_name"];
-        $value['company_id'] = $admin_aziend['company_id'];
-        $value['link'] = $mod_uri;
-        $value['click'] = 1;
-        $value['color'] = pastelColors();
-        $value['last_use'] = date('Y-m-d H:i:s');
-        gaz_dbi_table_insert('menu_usage', $value);
-    } else {
-        $usage = gaz_dbi_fetch_array($result);
-        gaz_dbi_put_query($gTables['menu_usage'], ' adminid="' . $admin_aziend["user_name"] . '" AND company_id="' . $admin_aziend['company_id'] . '" AND link="' . $mod_uri . '"', 'click', $usage['click'] + 1);
-    }
 }
 ?>
 
@@ -444,23 +420,24 @@ if ($rslen < 18) {
                     </a>
                     <div class="navbar-custom-menu">
                         <ul class="nav navbar-nav">
-                            <?php // ricerca globale in tutti i moduli (Ctrl+K), tendina gestita da js/custom/global_search.js ?>
+                            <?php
+                            //leggo se il modulo è abilitato
+                            $res_access_mod = gaz_dbi_dyn_query($gTables['admin_module'].'.access', $gTables['module'].' LEFT JOIN '. $gTables['admin_module'].' ON '. $gTables['module'].'.id='. $gTables['admin_module'].'.moduleid',"adminid='".$admin_aziend["user_name"]."' AND company_id=".$admin_aziend['company_id'],'adminid' ,0,1);
+                            $row_access_mod = gaz_dbi_fetch_array($res_access_mod);
+                            if ($row_access_mod && $row_access_mod['access'] == 3 ) {
+                              //visualizzo la documentazione standard
+                              require '../' . $module . '/menu.' . $admin_aziend['lang'] . '.php';
+                              echo '<li><a id="docmodal" href="#myModal" data-toggle="modal" data-target="#doc_modal" title="Documentazione modulo '. $transl[$module]['name'] .'" module="'. $module .'"><img src="../'.$module.'/'.$module.'.png" height="32"><span class="hidden-xs">'.$transl[$module]['name']."</span></a></li>";
+                            }
+                            ?>
                             <li class="gz-gs hidden-xs">
                                 <div class="gz-gs-box"><?php // niente form: la barra è già dentro un form, Invio lo gestisce global_search.js ?>
                                     <i class="fa fa-search gz-gs-icon"></i>
                                     <input type="text" id="gz-gs-input" name="q" autocomplete="off" mode="db" maxlength="50" placeholder="Cerca in GAzie... (Ctrl+K)" title="Ricerca in tutti i moduli. Jolly: * qualsiasi testo, ? un carattere">
                                 </div>
                             </li>
-							<li class='blink'></li>
+                            <li class='blink'></li>
                             <?php
-                            //leggo se il modulo è abilitato
-							$res_access_mod = gaz_dbi_dyn_query($gTables['admin_module'].'.access', $gTables['module'].' LEFT JOIN '. $gTables['admin_module'].' ON '. $gTables['module'].'.id='. $gTables['admin_module'].'.moduleid',"adminid='".$admin_aziend["user_name"]."' AND company_id=".$admin_aziend['company_id'],'adminid' ,0,1);
-                            $row_access_mod = gaz_dbi_fetch_array($res_access_mod);
-                            if ($row_access_mod && $row_access_mod['access'] == 3 ) {
-                                //visualizzo la documentazione standard
-								require '../' . $module . '/menu.' . $admin_aziend['lang'] . '.php';
-                                echo '<li><a id="docmodal" href="#myModal" data-toggle="modal" data-target="#doc_modal" title="Documentazione modulo '. $transl[$module]['name'] .'" module="'. $module .'"><img src="../'.$module.'/'.$module.'.png" height="32"><span class="hidden-xs">'.$transl[$module]['name']."</span></a></li>";
-                            }
                             $gzFavOn = (isset($mod_uri) && gzIsFavoriteDb($admin_aziend['company_id'], $admin_aziend['user_name'], $mod_uri));
                             ?>
                             <!-- Messages: style can be found in dropdown.less-->
@@ -481,7 +458,12 @@ if ($rslen < 18) {
                                           <?php
                                           // stellina: aggiunge  la pagina corrente ai preferiti
                                           if (!$gzFavOn && isset($mod_uri) && $scriptname != 'admin.php') {
-                                            echo '<li><a href="" id="gz-fav" data-link="'.htmlspecialchars($mod_uri).'" title="Aggiungi ai preferiti" style="min-height:24px;"><div class="pull-left"><i class="fa fa-star" style="color: yellow; text-shadow: 0 0 10px #000;"></i></div><h4>Aggiungi ai preferiti</h4></a></li>';
+                                            echo '<li>
+                                                    <a href="" id="gz-fav" data-link="'.htmlspecialchars($mod_uri).'" title="Aggiungi ai preferiti" style="min-height:24px;">
+                                                    <div class="pull-left"><i class="fa fa-star" style="padding: 6px; color: yellow; text-shadow: 0 0 10px #000;"> </i> </div>
+                                                    <h4> Aggiungi ai preferiti</h4>
+                                                    </a>
+                                                  </li>';
                                           }
                                           $result = gaz_dbi_dyn_query("*", $gTables['breadcrumb'], "codice_aziend=" . $admin_aziend['company_id'] ." AND adminid='". $admin_aziend["user_name"] . "' AND exec_mode = 4", ' position_order');
                                           if (gaz_dbi_num_rows($result) > 0) {
@@ -490,7 +472,7 @@ if ($rslen < 18) {
                                           ?>
                                               <li><!-- start message -->
                                                 <a href="<?= '..'.$r['link'] ?>" class="<?php echo ($mod_uri==$r['link']) ? 'is-hovered' : '' ?>">
-                                                <div class="pull-left"><img src="<?= '../'.$dirmod[0].'/'.$dirmod[0].'.png' ?>" style="height: 24px; width:auto;" /></div>
+                                                <div class="pull-left"><img src="<?= '../'.$dirmod[0].'/'.$dirmod[0].'.png' ?>" style="height: 20px; width:auto;" /></div>
                                                 <h4><?= $r['titolo'] ?></h4>
                                                 <p><i class="fa fa-star-o"></i> <?= $r['link']  ?></p>
                                                 </a>
@@ -513,74 +495,54 @@ if ($rslen < 18) {
 
                             <!-- Sezione link più usati -->
                             <li class="dropdown messages-menu">
-                                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
-                                    <i class="fa fa-clock-o" style="color: #a200fb; text-shadow: 0 0 10px #db00fb;"></i>
-                                    <!--<span class="label label-success">4</span>-->
-                                </a>
-                                <ul class="dropdown-menu">
-                                    <li class="header">Ultime funzioni utilizzate</li>
-                                    <li>
-                                        <!-- inner menu: contains the actual data -->
-                                        <ul class="menu">
-                                            <?php
-                                            $res_last = gaz_dbi_dyn_query("*", $gTables['menu_usage'], ' company_id="' . $admin_aziend['company_id'] . '" AND adminid="' . $admin_aziend["user_name"] . '" ', ' last_use DESC, click DESC', 0, 8);
-                                            if (gaz_dbi_num_rows($res_last) > 0) {
-                                                while ($rl = gaz_dbi_fetch_array($res_last)) {
-                                                    $rlref = explode('-', $rl['transl_ref']);
-                                                    switch ($rlref[1]) {
-                                                        case 'm1':
-                                                            require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
-                                                            $rlref_name = $transl[$rlref[0]]['title'];
-                                                            break;
-                                                        case 'm2':
-                                                            require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
-                                                            $rlref_name = $transl[$rlref[0]]['m2'][$rlref[2]][0];
-                                                            break;
-                                                        case 'm3':
-                                                            require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
-                                                            $rlref_name = $transl[$rlref[0]]['m3'][$rlref[2]][0];
-                                                            break;
-                                                        case 'sc':
-                                                            require '../' . $rlref[0] . '/lang.' . $admin_aziend['lang'] . '.php';
-                                                            $rlref_name = $strScript[$rlref[2]][$rlref[3]];
-                                                            break;
-                                                        default:
-                                                            $rlref_name = 'Nome script non trovato';
-                                                            break;
-                                                    }
-                                                    ?>
-                                                    <li>
-                                                        <a href="<?php
-                                                if ($rl["link"] != "")
-                                                    echo '../../modules' . $rl["link"];
-                                                else
-                                                    echo "&nbsp;";
-                                                    ?>">
-                                                            <div class="pull-left">
-                                                                <i class="fa fa-archive" style="color:#<?php echo $rl["color"]; ?>"></i>
-                                                            </div>
-                                                            <h4>
-        <?php
-        if (is_string($rlref_name)) {
-            echo substr($rlref_name, 0, 28);
-        } else {
-            //print_r( $rlref_name);
-            echo 'Nome script non trovato';
-        }
-        ?>
-                                                                <small style="top: -8px;"><i class="fa fa-clock-o"></i> <?php echo gaz_time_from(strtotime($rl["last_use"])); ?></small>
-                                                            </h4>
-                                                            <p><?php echo substr($rl["link"], 0, 38); ?></p>
-                                                        </a>
-                                                    </li>
-        <?php
-    }
-}
-?>
-                                        </ul>
-                                    </li>
-                                    <li class="footer"><a href="../../modules/root/admin.php">Vedi tutte</a></li>
-                                </ul>
+                              <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                                <i class="fa fa-clock-o" style="color: black; text-shadow: 0 0 10px #000;"></i>
+                              </a>
+                              <ul class="dropdown-menu">
+                                  <li class="header">Ultime funzioni utilizzate</li>
+                                  <li>
+                                    <ul class="menu">
+                                      <?php
+                                      $res_last = gaz_dbi_dyn_query("*", $gTables['menu_usage'], " company_id='".$admin_aziend['company_id']."' AND adminid='".$admin_aziend["user_name"]."'","last_use DESC, click DESC",0,6);
+                                      if (gaz_dbi_num_rows($res_last) > 0) {
+                                        while ($rl = gaz_dbi_fetch_array($res_last)) {
+                                          $rlref = explode('-', $rl['transl_ref']);
+                                          switch ($rlref[1]) {
+                                            case 'm1':
+                                              require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
+                                              $rlref_name = $transl[$rlref[0]]['title'];
+                                              break;
+                                            case 'm2':
+                                              require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
+                                              $rlref_name = $transl[$rlref[0]]['m2'][$rlref[2]][0];
+                                              break;
+                                            case 'm3':
+                                              require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
+                                              $rlref_name = $transl[$rlref[0]]['m3'][$rlref[2]][0];
+                                              break;
+                                            case 'sc':
+                                              require '../' . $rlref[0] . '/lang.' . $admin_aziend['lang'] . '.php';
+                                              $rlref_name = $strScript[$rlref[2]][$rlref[3]];
+                                              break;
+                                            default:
+                                              $rlref_name = ' ';
+                                              break;
+                                          }
+                                          ?>
+                                          <li>
+                                            <a href="<?= ($rl["link"] != "") ? '../../modules' . $rl["link"] : " &nbsp; " ?>">
+                                              <div class="pull-left"><img src="<?= '../'.$rlref[0].'/'.$rlref[0].'.png' ?>" style="height: 20px; width:auto;" /></div>
+                                              <h4><?= (is_string($rlref_name)) ? substr($rlref_name, 0, 28) : ' - - - ' ?> <small style="top: -8px;"><i class="fa fa-clock-o"></i> <?= gaz_time_from(strtotime($rl["last_use"])); ?></small></h4>
+                                              <p><?php echo substr($rl["link"], 0, 38); ?></p>
+                                            </a>
+                                          </li>
+                                        <?php
+                                        }
+                                      }
+                                      ?>
+                                    </ul>
+                                  </li>
+                              </ul>
                             </li>
 
                             <!-- User Account: style can be found in dropdown.less -->

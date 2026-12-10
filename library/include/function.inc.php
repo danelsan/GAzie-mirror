@@ -42,13 +42,13 @@ if (strlen($radix) > 1) {// session.name cannot contain any of the following '=,
 }
 session_start();
 session_gc();
-$prev_script = '';
-if (isset($_SERVER["HTTP_REFERER"])) {
-    $prev = explode("?", basename($_SERVER["HTTP_REFERER"]));
-    $prev_script = $prev[0];
-}
 $script_uri = basename($_SERVER['REQUEST_URI']);
 $mod_uri = '/' . $module . '/' . $script_uri;
+
+if (!isset($_SESSION['prev_uri'])) {
+  $_SESSION['prev_uri'] = $script_uri;
+}
+
 
 //sostituisci a partire da destra
 function str_lreplace($search, $replace, $subject)

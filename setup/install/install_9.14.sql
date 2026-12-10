@@ -76066,7 +76066,7 @@ INSERT INTO `gaz_menu_custom_data` (`id`, `id_menu_module`, `id_menu_script`, `l
 (75, 11, 23, 'admin_docacq.php?seziva=1&tipdoc=DDL&Insert', 'Emetti DdT in c/lavorazione', 'Emissione D.d.T. per c/lavorazione', NULL, 1),
 (76, 11, 132, 'admin_docacq.php?seziva=1&tipdoc=RDL&Insert', 'Ricevuto DdT ritorno da lavorazione', 'Ricevuto DdT ritorno da lavorazione', NULL, 1),
 (77, 12, 0, 'report_docacq.php', 'Fatture', 'Fatture d\'Acquisto', NULL, 1),
-(78, 12, 127, 'acquire_invoice_classic.php', 'Acquisisci fattura elettronica', 'Acquisisci fattura elettronica', NULL, 1),
+(78, 12, 127, 'acquire_invoice.php', 'Acquisisci fattura elettronica', 'Acquisisci fattura elettronica', NULL, 1),
 (79, 12, 24, 'admin_docacq.php?Insert&tipdoc=AFA', 'Registra fattura di acquisto', 'Registrazione fattura di acquisto merce', NULL, 1),
 (80, 12, 25, 'admin_docacq.php?Insert&tipdoc=AFC', 'Registra nota credito da fornitore', 'Registrazione nota credito per merce', NULL, 1),
 (81, 12, 26, 'accounting_documents.php?type=AF', 'Contabilizza fatture', 'Contabilizzazione fatture di acquisto', NULL, 1),
@@ -76288,7 +76288,7 @@ INSERT INTO `gaz_menu_custom_data` (`id`, `id_menu_module`, `id_menu_script`, `l
 (297, 11, 23, 'admin_docacq.php?seziva=1&tipdoc=DDL&Insert', 'Delivery notes for processing', 'Issue Delivery notes for processing', NULL, 2),
 (298, 11, 132, 'admin_docacq.php?seziva=1&tipdoc=RDL&Insert', 'Ricevuto DdT ritorno da lavorazione', 'Ricevuto DdT ritorno da lavorazione', NULL, 2),
 (299, 12, 0, 'report_docacq.php', 'Purchases Invoice', 'Management purchases Invoice', NULL, 2),
-(300, 12, 127, 'acquire_invoice_classic.php', 'Acquisisci fattura elettronica', 'Acquisisci fattura elettronica', NULL, 2),
+(300, 12, 127, 'acquire_invoice.php', 'Acquisisci fattura elettronica', 'Acquisisci fattura elettronica', NULL, 2),
 (301, 12, 24, 'admin_docacq.php?Insert&tipdoc=AFA', 'Enter invoice', 'Registration of purchase invoice', NULL, 2),
 (302, 12, 25, 'admin_docacq.php?Insert&tipdoc=AFC', 'Enter credit note', 'Registration of purchase credit note', NULL, 2),
 (303, 12, 26, 'accounting_documents.php?type=AF', 'Accounting invoices', 'Accounting of purchase invoices', NULL, 2),
@@ -76511,7 +76511,7 @@ INSERT INTO `gaz_menu_custom_data` (`id`, `id_menu_module`, `id_menu_script`, `l
 (519, 11, 23, 'admin_docacq.php?seziva=1&tipdoc=DDL&Insert', 'Notas de entrega para procesamiento', 'Emisi&oacute;n de Notas de entrega para procesamiento', NULL, 3),
 (520, 11, 132, 'admin_docacq.php?seziva=1&tipdoc=RDL&Insert', 'Ricevuto DdT ritorno da lavorazione', 'Ricevuto DdT ritorno da lavorazione', NULL, 3),
 (521, 12, 0, 'report_docacq.php', 'Factura de Compras', 'Administracion de Factura de Compras', NULL, 3),
-(522, 12, 127, 'acquire_invoice_classic.php', 'Acquisisci fattura elettronica', 'Acquisisci fattura elettronica', NULL, 3),
+(522, 12, 127, 'acquire_invoice.php', 'Acquisisci fattura elettronica', 'Acquisisci fattura elettronica', NULL, 3),
 (523, 12, 24, 'admin_docacq.php?Insert&tipdoc=AFA', 'Ingresar Factura', 'Registro de Factura de Compra', NULL, 3),
 (524, 12, 25, 'admin_docacq.php?Insert&tipdoc=AFC', ' Ingresar nota de credito', 'Registro de nota de credito de compra', NULL, 3),
 (525, 12, 26, 'accounting_documents.php?type=AF', 'Contabilidad de facturas', 'Contabilidad de facturas de compra', NULL, 3),
@@ -76897,7 +76897,7 @@ INSERT INTO `gaz_menu_script` (`id`, `id_menu`, `link`, `icon`, `class`, `transl
 (122, 61, 'report_provinces.php', '', '', 12, '', NULL, 15, 1),
 (124, 1, 'admin_scontr_fast.php?tipdoc=VCO&Insert&Prezzo_IVA=S', '', '', 49, '', NULL, 6, 1),
 (126, 23, 'situaz_magazz.php', '', '', 13, '', NULL, 4, 1),
-(127, 12, 'acquire_invoice_classic.php', '', '', 19, '', NULL, 1, 1),
+(127, 12, 'acquire_invoice.php', '', '', 19, '', NULL, 1, 1),
 (128, 2, 'fae_packaging.php', '', '', 52, '', NULL, 16, 1),
 (129, 3, 'admin_docven.php?Insert&tipdoc=CMR', '', '', 50, '', NULL, 10, 1),
 (130, 3, 'report_doccmr.php', '', '', 51, '', NULL, 15, 1),
@@ -76953,7 +76953,11 @@ CREATE TABLE IF NOT EXISTS `gaz_menu_usage` (
   `link` varchar(255) NOT NULL,
   `click` int DEFAULT NULL,
   `color` varchar(6) NOT NULL DEFAULT '5cb85c',
-  `last_use` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  `last_use` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY (`adminid`),
+  KEY (`company_id`),
+  KEY (`click`),
+  KEY (`last_use`)
 ) ENGINE=MyISAM;
 
 -- --------------------------------------------------------

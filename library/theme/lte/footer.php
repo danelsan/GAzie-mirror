@@ -98,11 +98,7 @@ require("../../modules/root/lang.".$admin_aziend['lang'].".php");
                             ?>">
                           <i class="menu-icon fa <?php echo get_rref_type( $r["link"] ); ?>" style="color:#<?php echo $r["color"]; ?>"></i>
                           <div class="menu-info">
-                            <h4 class="control-sidebar-subheading">
-                                <?php
-                                    echo pulisci_rref_name( $rref_name );
-                                ?>
-                            </h4>
+                            <h4 class="control-sidebar-subheading"><?= pulisci_rref_name( $rref_name ) ?></h4>
                             <p><?php echo $r["click"] . ' click'; ?></p>
                           </div>
                     </a>

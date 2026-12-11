@@ -1932,7 +1932,7 @@ class GAzieForm {
             if ($addOption['value'] == $val) {
                 $acc .= " selected ";
             }
-            $acc .= ">" . $addOption['descri'] . "</option>\n";
+            $acc .= ">" . str_replace(['<', '>'], '',$addOption['descri']) . "</option>\n";
         }
         $acc .= "\t </select>\n";
 		if ($echo){

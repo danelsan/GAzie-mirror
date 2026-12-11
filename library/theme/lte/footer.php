@@ -65,8 +65,9 @@ require("../../modules/root/lang.".$admin_aziend['lang'].".php");
             $result   = gaz_dbi_dyn_query("*", $gTables['menu_usage'], ' company_id="' . $admin_aziend['company_id'] . '" AND adminid="' . $admin_aziend["user_name"] . '" ', ' click DESC, last_use DESC', 0, 10);
             if (gaz_dbi_num_rows($result) > 0) {
               while ($r = gaz_dbi_fetch_array($result)) {
+                $lkex = explode('/',$r["link"]);
                 if (is_numeric($r['transl_ref'])) { // per tradurre ho usato i dati della tabella menu_custom_data
-                  $rref_name = gaz_dbi_get_row($gTables['menu_custom_data'],'id', $r['transl_ref'])['label'];
+                  $rref_name = ucfirst(preg_replace('/^(nuov[oa]|emetti|inserisci)\b\s*/iu', '', trim(gaz_dbi_get_row($gTables['menu_custom_data'],'id', $r['transl_ref'])['label'])));
                 } else {
                   $rref = explode('-', $r['transl_ref']);
                   switch ($rref[1]) {
@@ -76,11 +77,11 @@ require("../../modules/root/lang.".$admin_aziend['lang'].".php");
                         break;
                     case 'm2':
                         require '../' . $rref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
-                        $rref_name = $transl[$rref[0]]['m2'][$rref[2]][0];
+                        $rref_name = $transl[$rref[0]]['m2'][$rref[2]][1];
                         break;
                     case 'm3':
                         require '../' . $rref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
-                        $rref_name = $transl[$rref[0]]['m3'][$rref[2]][0];
+                        $rref_name = $transl[$rref[0]]['m3'][$rref[2]][1];
                         break;
                     case 'sc':
                         require '../' . $rref[0] . '/lang.' . $admin_aziend['lang'] . '.php';
@@ -93,7 +94,7 @@ require("../../modules/root/lang.".$admin_aziend['lang'].".php");
                 ?>
                 <li>
                   <a href="<?= $r["link"] != "" ? '../../modules' . $r["link"] : "&nbsp;" ?>">
-                    <i class="menu-icon fa <?php echo get_rref_type( $r["link"] ); ?>" style="color:#<?php echo $r["color"]; ?>"></i>
+                    <div class="pull-left"><img src="<?= '../'.$lkex[1].'/'.$lkex[1].'.png' ?>" style="height: 20px; width:auto;" /></div>
                     <div class="menu-info">
                       <h4 class="control-sidebar-subheading"><?= pulisci_rref_name( $rref_name ) ?></h4>
                       <p><?php echo $r["click"] . ' click'; ?></p>

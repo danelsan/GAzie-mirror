@@ -47,17 +47,6 @@ if (!empty($_SESSION['theme']) && file_exists("../.." . $_SESSION['theme'] . "/h
 }
 
 function pulisci_rref_name($value) {
-    $value = str_replace("Gestione dei", "", $value);
-    $value = str_replace("Gestione degli", "", $value);
-    $value = str_replace("Gestione", "", $value);
-    $value = str_replace("Emissione di", "", $value);
-    $value = str_replace("Emissione", "", $value);
-    $value = str_replace("Visualizzazione e", "", $value);
-    $value = str_replace("Visualizzazione", "", $value);
-    $value = str_replace("Lista dei", "", $value);
-    $value = str_replace("Selezione e", "", $value);
-    $value = str_replace("Genera i", "", $value);
-    //$value = ucfirst($value);
-    return substr( $value, 0, 28);
+  return ucfirst(preg_replace('/^(nuov[oa]|emetti|inserisci|gestione dei|gestione dei|gestione degli|emissione di|emissione|visualizzazione e|visualizzazione|lista degli|lista dei|selezione e|genera i)\b\s*/iu', '', trim($value)));
 }
 ?>

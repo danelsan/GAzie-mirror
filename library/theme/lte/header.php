@@ -508,7 +508,7 @@ if ($rslen < 18) {
                                         while ($rl = gaz_dbi_fetch_array($res_last)) {
                                           $lkex = explode('/',$rl["link"]);
                                           if (is_numeric($rl['transl_ref'])) { // per tradurre ho usato i dati della tabella menu_custom_data
-                                            $rlref_name = gaz_dbi_get_row($gTables['menu_custom_data'],'id', $rl['transl_ref'])['label'];
+                                            $rlref_name = ucfirst(preg_replace('/^(nuov[oa]|emetti|inserisci)\b\s*/iu', '', trim(gaz_dbi_get_row($gTables['menu_custom_data'],'id', $rl['transl_ref'])['label'])));
                                           } else {
                                             $rlref = explode('-', $rl['transl_ref']);
                                             switch ($rlref[1]) {
@@ -518,11 +518,11 @@ if ($rslen < 18) {
                                                 break;
                                               case 'm2':
                                                 require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
-                                                $rlref_name = $transl[$rlref[0]]['m2'][$rlref[2]][0];
+                                                $rlref_name = $transl[$rlref[0]]['m2'][$rlref[2]][1];
                                                 break;
                                               case 'm3':
                                                 require '../' . $rlref[0] . '/menu.' . $admin_aziend['lang'] . '.php';
-                                                $rlref_name = $transl[$rlref[0]]['m3'][$rlref[2]][0];
+                                                $rlref_name =  $transl[$rlref[0]]['m3'][$rlref[2]][1];
                                                 break;
                                               case 'sc':
                                                 require '../' . $rlref[0] . '/lang.' . $admin_aziend['lang'] . '.php';
@@ -537,7 +537,7 @@ if ($rslen < 18) {
                                           <li>
                                             <a href="<?= ($rl["link"] != "") ? '../../modules' . $rl["link"] : " &nbsp; " ?>">
                                               <div class="pull-left"><img src="<?= '../'.$lkex[1].'/'.$lkex[1].'.png' ?>" style="height: 20px; width:auto;" /></div>
-                                              <h4><?= substr($rlref_name, 0, 30) ?> <small style="top: -8px;"><i class="fa fa-clock-o"></i> <?= gaz_time_from(strtotime($rl["last_use"])); ?></small></h4>
+                                              <h4><?= pulisci_rref_name($rlref_name) ?> <small style="top: -8px;"><i class="fa fa-clock-o"></i> <?= gaz_time_from(strtotime($rl["last_use"])); ?></small></h4>
                                               <p><?= substr($rl["link"], 0, 38); ?></p>
                                             </a>
                                           </li>

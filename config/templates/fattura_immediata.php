@@ -106,7 +106,7 @@ class FatturaImmediata extends Template_con_scheda
             $this->SetFont('helvetica', '', 9);
         } elseif ($this->docVars->regime_fiscale=='RF19') {
             $this->SetFont('helvetica', 'B', 10);
-            $this->MultiCell(186, 10, "Operazione effettuata ai sensi dell'art.1 commi da 54 a 89 Legge 190/2014 e successive modifiche.\nCompenso non assoggettato a ritenuta d'acconto ai sensi dall'art.1 comma 67 Legge n.190/2014",1,'L', 0,1);
+            $this->MultiCell(186, 10, "Operazione effettuata in regime forfettario ai sensi degli artt. da 232 a 243 del D.Lgs.19 giugno 2026, n. 117. IVA non applicata ai sensi dell'art. 234, comma 1, lett. a), del medesimo decreto. Compenso non soggetto a ritenuta d'acconto ai sensi dell'art.235, comma 4, del D.Lgs. 117/2026, in quanto relativo a reddito soggetto a imposta sostitutiva",1,'L', 0,1);
             $this->SetFont('helvetica', '', 9);
         }
         $lines = $this->docVars->getRigo();

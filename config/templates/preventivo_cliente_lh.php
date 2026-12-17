@@ -171,9 +171,10 @@ class PreventivoCliente extends Template
         $this->Cell(56,6, 'T O T A L E',1,1,'C',1);
         $this->SetFont('helvetica', '', 8);
         $this->Cell(62,6, $this->pagame['descri'],1,0,'C');
-        $this->Cell(25,4, 'Imponibile',1,0,'C',1);
-        $this->Cell(18,4, 'Aliquota',1,0,'C',1);
-        $this->Cell(25,4, 'Imposta',1,1,'C',1);
+        $this->Cell(18,4, 'Imponibile',1,0,'C',1);
+        $this->Cell(32,4, 'Aliquota',1,0,'C',1);
+        $this->Cell(18,4, 'Imposta',1,1,'C',1);
+        $y_cast = $this->GetY(); // inizio delle righe del castelletto IVA
         $this->docVars->setTotal($this->tesdoc['traspo']);
 		if ( $this->tesdoc['print_total']>0){
           foreach ($this->docVars->cast as $key => $value) {
@@ -226,6 +227,10 @@ class PreventivoCliente extends Template
         $this->Cell(62, 6,'Spedizione',1,1,'C',1);
         $this->Cell(62, 6,$this->tesdoc['spediz'],1,1,'C');
         $this->Cell(62, 6,'Vettore',1,1,'C',1);
+        // linee verticali delle colonne del castelletto IVA fino al fondo del riquadro
+        $x_cast = $this->getMargins()['left'] + 62;
+        $this->Line($x_cast + 18, $y_cast, $x_cast + 18, $this->GetY());
+        $this->Line($x_cast + 50, $y_cast, $x_cast + 50, $this->GetY());
         $this->Cell(186,6,(isset($vettor['ragione_sociale'])?$vettor['ragione_sociale']:''),1,1,'L');
         // $this->Cell(186,6,'Il presente preventivo ha una validità di 2 giorni lavorativi, trascorso questo termine, i prezzi e le condizioni di vendita potrebbero',0,1,'L');
         $this->Cell(186,6,'Il presente preventivo ha una validità di '.$this->tesdoc['day_of_validity'].' giorni lavorativi, trascorso questo termine, i prezzi e le condizioni di vendita potrebbero',0,1,'L');

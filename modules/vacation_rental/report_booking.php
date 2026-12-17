@@ -321,7 +321,7 @@ $vacation_url_user=$res['val'];// carico l'url per la pagina front-end utente
 }
 
 .Tlarge td .btn,
-.Tlarge td a { 
+.Tlarge td a {
   max-width: 100%;
   white-space: normal;
   box-sizing: border-box;
@@ -1936,7 +1936,8 @@ $ts->output_navbar();
 
             $r['id_agent']=0;
             $row_artico = gaz_dbi_get_row($gTables['artico'], 'codice', $r['house_code']);
-            $art_group_custom = gaz_dbi_get_row($gTables['artico_group'], 'id_artico_group', $row_artico['id_artico_group'])['custom_field'];
+            $group = gaz_dbi_get_row($gTables['artico_group'], 'id_artico_group', $row_artico['id_artico_group']);
+            $art_group_custom = $group['custom_field'] ?? '';
             $artico_custom_field=$row_artico['custom_field'];
             if ($datahouse = json_decode($artico_custom_field, TRUE)) { // se esiste un json nel custom field dell'alloggio
               if (is_array($datahouse['vacation_rental']) && isset($datahouse['vacation_rental']['agent'])){
@@ -2171,7 +2172,7 @@ $ts->output_navbar();
                 echo " style=\"cursor:pointer;\" onclick=\"point('". $r['id'] ."','".$r['user_points']."','".addslashes($r['ragso1'])." ".addslashes($r['ragso2'])."','".$r['id_tes']."','".$r['expired']."','".$r['expiry_points_date']."')\"";
                 echo ">".$pointlevelname[$lev]." <i class=\"glyphicon glyphicon-gift\" title=\"Punti: ".$r['user_points']." - Scadenza: ".$r['expiry_points_date']."\"></i></a>";
               }
-			 
+
 				$chatStatus = user_has_app($r['id']);
 				if ($chatStatus !== null) {
 					$btnClass = ($chatStatus > 0)
@@ -2479,7 +2480,7 @@ if (isset($_SESSION['print_queue']['idDoc']) && !empty($_SESSION['print_queue'][
 ?>
 <script>
   $(document).ready(function() {
-	  
+
 	$('#chatModal').on('hidden.bs.modal', function () {// svuota la modal chat in chiusura
 		$('#chatFrame').attr('src', '');
 	});

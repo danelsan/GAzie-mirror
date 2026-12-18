@@ -104,11 +104,22 @@ class Report_template extends \TCPDF {
       $this->printCover();
     } else {
       $this->SetFont('helvetica', '', 9);
-      $im = imagecreatefromstring ( $this->logo );
-      $ratio = round(imagesx($im)/imagesy($im),2);
+      $src = imagecreatefromstring($this->logo);
+      $w = imagesx($src);
+      $h = imagesy($src);
+      $bg = imagecreatetruecolor($w, $h);
+      $white = imagecolorallocate($bg, 255, 255, 255); // Cambia RGB se lo sfondo non è bianco
+      imagefill($bg, 0, 0, $white);
+      imagecopy($bg, $src, 0, 0, 0, 0, $w, $h);
+      ob_start();
+      imagejpeg($bg, null, 90);
+      $cleanImg = ob_get_clean();
+      imagedestroy($src);
+      imagedestroy($bg);
+      $ratio = round($w/$h);
       $x=42; $y=0;
       if ($ratio<1.55){ $x=0; $y=27; }
-      $this->Image('@' . $this->logo, 15, 5, $x, $y, '', $this->link);
+      $this->Image('@'.$cleanImg, 15, 5, $x, $y, '', $this->link);
       $this->Cell(50, 4);
       $this->Cell(118, 4, $this->intesta1, 0, 0, 'L',0,'',1);
       if (isset($this->altri_dati['page'])) { // � stato passato il valore di pagina da stampare

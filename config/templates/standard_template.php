@@ -98,8 +98,20 @@ class Standard_template extends TCPDF {
 
     public function Header() {
         $this->SetFillColor(hexdec(substr($this->colore, 0, 2)), hexdec(substr($this->colore, 2, 2)), hexdec(substr($this->colore, 4, 2)));
+        $src = imagecreatefromstring($this->logo);
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $bg = imagecreatetruecolor($w, $h);
+        $white = imagecolorallocate($bg, 255, 255, 255); // Cambia RGB se lo sfondo non è bianco
+        imagefill($bg, 0, 0, $white);
+        imagecopy($bg, $src, 0, 0, 0, 0, $w, $h);
+        ob_start();
+        imagejpeg($bg, null, 90);
+        $cleanImg = ob_get_clean();
+        imagedestroy($src);
+        imagedestroy($bg);
         if (isset($this->cover)) { // se viene passata la copertina
-            $this->Image('@' . $this->logo, 80, 80, 40, 0, '', $this->link);
+            $this->Image('@'.$cleanImg, 80, 80, 40, 0, '', $this->link);
             $this->SetFont('helvetica', '', 18);
             $this->SetXY(10, 130);
             $this->Cell(190, 6, $this->intesta1, 0, 2, 'C', 0, '', 1);
@@ -110,11 +122,10 @@ class Standard_template extends TCPDF {
             $this->SetFont('helvetica', '', 30);
             $this->MultiCell(100, 16, $this->cover, 1, 'C', 1);
         } else {
-			$im = imagecreatefromstring ( $this->logo );
-			$ratio = round(imagesx($im)/imagesy($im),2);
-			$x=34; $y=0;
-			if ($ratio<1.26){ $x=0; $y=27; }
-            $this->Image('@' . $this->logo, 10, 10, $x, $y, '', $this->link);
+            $ratio = round($w/$h);
+            $x=32; $y=0;
+            if ($ratio<1.28){ $x=0; $y=25; }
+            $this->Image('@' .$cleanImg, 10, 10, $x, $y, '', $this->link);
             $this->Cell(40, 4);
             $this->SetFont('times', 'B', 10);
             $this->Cell(113, 5, $this->intesta1, 0, 0, 'L', 0, '', 1);

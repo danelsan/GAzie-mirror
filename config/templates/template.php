@@ -24,7 +24,7 @@
  */
 
 class Template extends \TCPDF {
-  public $docVars, $gaz_path, $rigbro, $aliiva, $tesdoc, $testat, $pagame, $banapp, $banacc, $logo, $link, $intesta1, $intesta1bis, $intesta2, $intesta3, $intesta4, $sedelegale, $numPages, $extdoc_acc, $colore, $decimal_quantity, $decimal_price, $perbollo, $codice_partner, $descri_partner, $cod_univoco, $pec_cliente, $cliente1, $cliente2, $cliente3, $cliente4, $cliente4b, $cliente5, $agente, $destinazione, $clientSedeLegale, $pers_title, $fiscal_rapresentative, $c_Attenzione, $min, $ora, $day, $month, $year, $withoutPageGroup, $efattura, $descriptive_last_row, $descriptive_last_ddt, $layout_pos_logo_on_doc, $iban;
+  public $docVars, $rigbro, $aliiva, $tesdoc, $testat, $pagame, $banapp, $banacc, $logo, $link, $intesta1, $intesta1bis, $intesta2, $intesta3, $intesta4, $sedelegale, $numPages, $extdoc_acc, $colore, $decimal_quantity, $decimal_price, $perbollo, $codice_partner, $descri_partner, $cod_univoco, $pec_cliente, $cliente1, $cliente2, $cliente3, $cliente4, $cliente4b, $cliente5, $agente, $destinazione, $clientSedeLegale, $pers_title, $fiscal_rapresentative, $c_Attenzione, $min, $ora, $day, $month, $year, $withoutPageGroup, $efattura, $descriptive_last_row, $descriptive_last_ddt, $layout_pos_logo_on_doc, $iban;
   public $print_header = true;
   public $print_footer = true;
   protected array $pagineImportate = [];
@@ -91,9 +91,8 @@ class Template extends \TCPDF {
     return true;
   }
 
-  function setVars(&$docVars, $Template = '') {
+  function setVars($docVars, $Template = '') {
     $this->docVars = & $docVars;
-    $this->gaz_path = '../../';
     $this->rigbro = $docVars->gTables['rigbro'];
     $this->aliiva = $docVars->gTables['aliiva'];
     $this->tesdoc = $docVars->tesdoc;

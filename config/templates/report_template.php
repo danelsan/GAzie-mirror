@@ -25,22 +25,7 @@
  */
 class Report_template extends \TCPDF {
 
-  public $colore;
-  public $logo;
-  public $link;
-  public $intesta1;
-  public $intesta2;
-  public $intesta3;
-  public $intesta4;
-  public $luogo;
-  public $altri_dati;
-  public $intesta_riporti;
-  public $free_footer;
-  public $free_header;
-  public $item_image;
-  public $item_link;
-  public $intesta_item_group;
-  public $descri_cover;
+  public $colore, $logo, $link, $intesta1, $intesta2, $intesta3, $intesta4, $luogo, $altri_dati, $intesta_riporti, $free_footer, $free_header, $item_image, $item_link, $intesta_item_group, $descri_cover;
 
   function setVars($admin_aziend,$altri_dati = '',$restartHeadFoot=true) {
     global $gazTimeFormatter,$gazTime;

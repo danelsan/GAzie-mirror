@@ -280,18 +280,6 @@ class FatturaAllegata extends Template
                                " emesso in pari data con misuratore fiscale:\n\n".
                                (isset($this->docVars->ecr['descri'])?$this->docVars->ecr['descri']:''),'LBR',1,'J');
     }
-
-    function Footer()
-    {
-        //Document footer
-        $this->SetY(-20);
-        $this->SetFont('helvetica','',8);
-        if ( $this->sedelegale!="" ) {
-            $this->MultiCell(184, 4, $this->intesta1 . ' ' . $this->intesta2 . ' ' . $this->intesta3 . ' ' . $this->intesta4 . ' ' . "SEDE LEGALE: ".$this->sedelegale, 0, 'C', 0);
-        } else {
-            $this->MultiCell(184, 4, $this->intesta1 . ' ' . $this->intesta2 . ' ' . $this->intesta3 . ' ' . $this->intesta4, 0, 'C', 0);
-        }
-    }
 }
 
 ?>

@@ -412,14 +412,5 @@ class FatturaAcquisto extends Template
             $this->Cell(56, 6, '', 'BR', 1);
         }
     }
-
-    function Footer()
-    {
-        //Document footer
-        $this->SetY(-20);
-        $this->SetFont('helvetica','',8);
-        $this->MultiCell(184,4,$this->intesta1.' '.$this->intesta2.' '.$this->intesta3.' '.$this->intesta4.' ',0,'C',0);
-    }
 }
-
 ?>

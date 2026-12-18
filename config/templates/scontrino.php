@@ -28,7 +28,6 @@ require('template.php');
 
 class Scontrino extends Template
 {
-
     function setTesDoc()
     {
       $this->tesdoc = $this->docVars->tesdoc;
@@ -275,18 +274,6 @@ class Scontrino extends Template
         $this->SetXY(140,230);
         $this->SetFont('helvetica','',10);
         $this->MultiCell(56,30,'','LBR',1,'J');
-    }
-
-    function Footer()
-    {
-        //Document footer
-        $this->SetY(-20);
-        $this->SetFont('helvetica','',8);
-        if ( $this->sedelegale!="" ) {
-            $this->MultiCell(184, 4, $this->intesta1 . ' ' . $this->intesta2 . ' ' . $this->intesta3 . ' ' . $this->intesta4 . ' ' . "SEDE LEGALE: ".$this->sedelegale, 0, 'C', 0);
-        } else {
-            $this->MultiCell(184, 4, $this->intesta1 . ' ' . $this->intesta2 . ' ' . $this->intesta3 . ' ' . $this->intesta4, 0, 'C', 0);
-        }
     }
 }
 

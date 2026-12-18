@@ -23,7 +23,6 @@
  --------------------------------------------------------------------------
 */
 require('template.php');
-#[AllowDynamicProperties]
 class OrdineWeb extends Template
 {
     function setTesDoc()
@@ -186,14 +185,6 @@ class OrdineWeb extends Template
         $this->Line($x_cast + 18, $y_cast, $x_cast + 18, $this->GetY());
         $this->Line($x_cast + 50, $y_cast, $x_cast + 50, $this->GetY());
         $this->Cell(186,6,((isset($vettor['ragione_sociale']))?$vettor['ragione_sociale']:''),1,1,'L');
-    }
-
-    function Footer()
-    {
-        //Page footer
-        $this->SetY(-20);
-        $this->SetFont('helvetica', '', 8);
-        $this->MultiCell(186, 4, $this->intesta1.' '.$this->intesta2.' '.$this->intesta3.' '.$this->intesta4.' ', 0, 'C', 0);
     }
 }
 

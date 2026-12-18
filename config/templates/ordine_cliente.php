@@ -37,7 +37,6 @@ class OrdineCliente extends Template
   public $show_artico_composit;
   public $extdoc_acc;
   public $numPages;
-  public $_tplIdx;
 
   function setTesDoc() {
     $this->tesdoc = $this->docVars->tesdoc;
@@ -53,23 +52,23 @@ class OrdineCliente extends Template
   }
 
   function newPage() {
-      $this->AddPage();
-      $this->SetFillColor(hexdec(substr($this->colore,0,2)),hexdec(substr($this->colore,2,2)),hexdec(substr($this->colore,4,2)));
-      $this->SetFont('helvetica','',9);
-      $this->Cell(25,6,'Codice',1,0,'L',1);
-      $this->Cell(80,6,'Descrizione',1,0,'L',1);
-      $this->Cell(7, 6,'U.m.',1,0,'C',1);
-      $this->Cell(16,6,'Quantità',1,0,'R',1);
-      $this->Cell(18,6,'Prezzo',1,0,'R',1);
-      $this->Cell(8, 6,'%Sc.',1,0,'C',1);
-      $this->Cell(20,6,'Importo',1,0,'R',1);
-      $this->Cell(12,6,'%IVA',1,1,'R',1);
+    $this->AddPage();
+    $this->SetFillColor(hexdec(substr($this->colore,0,2)),hexdec(substr($this->colore,2,2)),hexdec(substr($this->colore,4,2)));
+    $this->SetFont('helvetica','',9);
+    $this->Cell(25,6,'Codice',1,0,'L',1);
+    $this->Cell(80,6,'Descrizione',1,0,'L',1);
+    $this->Cell(7, 6,'U.m.',1,0,'C',1);
+    $this->Cell(16,6,'Quantità',1,0,'R',1);
+    $this->Cell(18,6,'Prezzo',1,0,'R',1);
+    $this->Cell(8, 6,'%Sc.',1,0,'C',1);
+    $this->Cell(20,6,'Importo',1,0,'R',1);
+    $this->Cell(12,6,'%IVA',1,1,'R',1);
   }
 
   function pageHeader() {
-      $this->setTesDoc();
-      $this->StartPageGroup();
-      $this->newPage();
+    $this->setTesDoc();
+    $this->StartPageGroup();
+    $this->newPage();
   }
 
   function body() {
@@ -241,8 +240,7 @@ class OrdineCliente extends Template
     $this->Cell(18,4, 'Imponibile',1,0,'C',1);
     $this->Cell(32,4, 'Aliquota',1,0,'C',1);
     $this->Cell(18,4, 'Imposta',1,1,'C',1);
-    $y_cast = $this->GetY(); // inizio delle righe del castelletto IVA
-    $this->docVars->setTotal($this->tesdoc['traspo']);
+    $y_cast = $this->GetY(); // inizio delle righe del castelletto IVA    $this->docVars->setTotal($this->tesdoc['traspo']);
     if ( $this->tesdoc['print_total']>0){
       foreach ($this->docVars->cast as $key => $value) {
         $this->Cell(62);
@@ -304,65 +302,14 @@ class OrdineCliente extends Template
     $this->Cell(100,6,'','B',1,'L');
     if (isset($this->docVars->ExternalDoc)){ // se ho dei documenti esterni allegati
       $this->print_header = false;
+      $this->print_footer = false;
       $this->extdoc_acc=$this->docVars->ExternalDoc;
       reset($this->extdoc_acc);
       foreach ($this->extdoc_acc AS $key => $rigo) {
-        $this->SetTextColor(255, 50, 50);
-        $this->SetFont('helvetica', '', 6);
-        if ($rigo['ext'] == 'pdf') {
-          $this->numPages = $this->setSourceFile( DATA_DIR . 'files/' . $rigo['file'] );
-          if ($this->numPages >= 1) {
-            for ($i = 1; $i <= $this->numPages; $i++) {
-              $this->_tplIdx = $this->importPage($i);
-              $specs = $this->getTemplateSize($this->_tplIdx);
-              // stabilisco se portrait-landscape
-              if ($specs['height'] > $specs['width']){ //portrait
-                $pl='P';
-                $w=210;
-                $h=297;
-              }else{ //landscape
-                $pl='L';
-                $w=297;
-                $h=210;
-              }
-              $this->AddPage($pl);
-              $this->print_footer = false;
-              $this->useTemplate($this->_tplIdx,NULL,NULL,$w,$h, FALSE);
-              $this->SetXY(10, 0);
-              $this->Cell(190, 3,$this->intesta1 . ' ' . $this->intesta1bis." - documento allegato a: " . $this->tipdoc , 1, 0, 'C', 0, '', 1);
-            }
-          }
-          $this->print_footer = false;
-        } elseif (!empty($rigo['ext'])) {
-          list($w, $h) = getimagesize( DATA_DIR . 'files/' . $rigo['file'] );
-          $this->SetAutoPageBreak(false, 0);
-          if ($w > $h) { //landscape
-            $this->AddPage('L');
-            $this->print_footer = false;
-            $this->SetXY(10, 0);
-            $this->Cell(280, 3, $this->intesta1 . ' ' . $this->intesta1bis." - documento allegato a: " . $this->tipdoc, 1, 0, 'C', 0, '', 1);
-            $this->image( DATA_DIR . 'files/' . $rigo['file'], 5, 3, 290 );
-          } else { // portrait
-            $this->AddPage('P');
-            $this->print_footer = false;
-            $this->SetXY(10, 0);
-            $this->Cell(190, 3, $this->intesta1 . ' ' . $this->intesta1bis." - documento allegato a: " . $this->tipdoc, 1, 0, 'C', 0, '', 1);
-            $this->image( DATA_DIR . 'files/' . $rigo['file'], 5, 3, 190 );
-          }
-        }
+        $this->allegaExternalDoc($rigo['file'],$this->intesta1 . ' ' . $this->intesta1bis." - documento allegato a: " . $this->tipdoc,$rigo['ext']);
       }
-    }
-  }
-
-  function Footer()
-  {
-    //Page footer
-    $this->SetY(-20);
-    $this->SetFont('helvetica', '', 8);
-    if ( $this->sedelegale!="" ) {
-      $this->MultiCell(184, 4, $this->intesta1 . ' ' . $this->intesta2 . ' ' . $this->intesta3 . ' ' . $this->intesta4 . ' ' . "SEDE LEGALE: ".$this->sedelegale, 0, 'C', 0);
-    } else {
-      $this->MultiCell(184, 4, $this->intesta1 . ' ' . $this->intesta2 . ' ' . $this->intesta3 . ' ' . $this->intesta4, 0, 'C', 0);
+      $this->print_header = true;
+      $this->print_footer = true;
     }
   }
 }

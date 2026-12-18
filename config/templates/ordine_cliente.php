@@ -240,7 +240,8 @@ class OrdineCliente extends Template
     $this->Cell(18,4, 'Imponibile',1,0,'C',1);
     $this->Cell(32,4, 'Aliquota',1,0,'C',1);
     $this->Cell(18,4, 'Imposta',1,1,'C',1);
-    $y_cast = $this->GetY(); // inizio delle righe del castelletto IVA    $this->docVars->setTotal($this->tesdoc['traspo']);
+    $y_cast = $this->GetY(); // inizio delle righe del castelletto IVA
+    $this->docVars->setTotal($this->tesdoc['traspo']);
     if ( $this->tesdoc['print_total']>0){
       foreach ($this->docVars->cast as $key => $value) {
         $this->Cell(62);

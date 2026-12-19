@@ -123,8 +123,8 @@ for ($i = 1; $i <= $pageCount; $i++) {
     $pdf->addTextCell(txt: $str_reg.' della struttura di  '.$admin_aziend['citspe'].' ('.$admin_aziend['prospe'].') ', posx: 23, posy: 133, width: 120, drawcell:false);
     $pdf->addTextCell(txt: $titpers.'    '.$patient['first_name'].' '.$patient['last_name'], posx: 21, posy: 142, width: 120, drawcell:false);
     $pdf->addTextCell(txt: $dborn, posx: 21, posy:154, width: 30, drawcell:false);
-    $pdf->addTextCell(txt: gaz_format_date($patient['birth_date']), posx: 38, posy:154, width: 70, drawcell:false);
-    $pdf->addTextCell(txt: $patient['birth_place'].' ('.$patient['birth_prov_code'].')', posx: 121, posy:154, width: 70, drawcell:false);
+    $pdf->addTextCell(txt: (strlen($patient['birth_date']) == 10 ? gaz_format_date($patient['birth_date']) : ''), posx: 38, posy:154, width: 70, drawcell:false);
+    $pdf->addTextCell(txt: (strlen($patient['birth_place']) > 2 ? $patient['birth_place'].' ('.$patient['birth_prov_code'].')' : ''), posx: 121, posy:154, width: 70, drawcell:false);
     $pdf->page->addContent($fonts['titolo']['out']);
     $pdf->addTextCell(txt: ( $tesbro['tipdoc'] == 'HAD' ? 'Ammissione paziente in regime ' : 'Dimissione paziente dal regime ' ).$regime.'.', posx: 35, posy: 109, width: 120, drawcell:false);
     $pdf->addTextCell(txt: $admindes , posx: 130, posy: 119, width: 120, drawcell:false);

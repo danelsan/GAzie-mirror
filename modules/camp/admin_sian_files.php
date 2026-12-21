@@ -1291,10 +1291,8 @@ if ($result) {
                     } elseif ($statoMaiuscolo === 'RESPINTO' || strpos($statoMaiuscolo, 'NON ANDATA A BUON FINE') !== false) {
                         $classe = 'label-danger';
                     }
-
-                    $sian_stato_html = '<span class="label ' . $classe . '">' .
-                        htmlspecialchars($statoVisualizzato, ENT_QUOTES, 'UTF-8') .
-                        '</span>';
+					$testoStato = in_array( $statoMaiuscolo, ['ACQUISITO', 'ELABORAZIONE ANDATA A BUON FINE'], true) ? 'COMPLETATO CON SUCCESSO' : $statoVisualizzato;
+                    $sian_stato_html = '<span class="label ' . $classe . '">' . htmlspecialchars($testoStato, ENT_QUOTES, 'UTF-8') . '</span>';
                 } elseif (!empty($datoSian['errore'])) {
                     $sian_stato_html = '<span class="label label-warning">Errore consultazione</span>';
                 }
@@ -1571,7 +1569,7 @@ document.addEventListener('DOMContentLoaded', function () {
 						badge.className = 'label label-default';
 					}
 
-					badge.textContent = file.stato;
+					badge.textContent = (file.stato === 'ACQUISITO' || file.stato === 'ELABORAZIONE ANDATA A BUON FINE') ? 'COMPLETATO CON SUCCESSO' : file.stato;
 					td.appendChild(badge);
 
 					if (file.numero_esiti > 0) {

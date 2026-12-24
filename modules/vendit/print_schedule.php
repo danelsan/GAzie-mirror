@@ -26,13 +26,10 @@
 require("../../library/include/datlib.inc.php");
 
 $admin_aziend = checkAdmin();
-if (!ini_get('safe_mode')) { //se me lo posso permettere...
-    ini_set('memory_limit', '128M');
-    gaz_set_time_limit(0);
-}
+
 if (!isset($_GET['orderby'])) {
-    header("Location: " . $_SERVER['HTTP_REFERER']);
-    exit;
+  header("Location: " . $_SERVER['HTTP_REFERER']);
+  exit;
 }
 require("../../config/templates/report_template.php");
 $pdf = new Report_template();
@@ -41,6 +38,7 @@ $conto = $anagrafica->getPartner(intval($_GET['clfoco']));
 $gazTimeFormatter->setPattern('dd MMMM yyyy');
 $luogo_data=$admin_aziend['citspe'].", lì ".ucwords($gazTimeFormatter->format(new DateTime()));
 $titoloCorrente = "LISTA DELLE PARTITE APERTE ";
+$file_title = $admin_aziend['ragso1'].' '.$admin_aziend['ragso2'].' partite aperte '.$conto['ragso1'].' '.$conto['ragso2'];
 $pdf->colonneCorrenti = [
   ['label' => 'Cliente', 'width' => 45, 'align' => 'C'],
   ['label' => 'ID Partita', 'width' => 20, 'align' => 'C'],
@@ -74,10 +72,10 @@ if (sizeof($scdl->Entries) > 0) {
     $border_paymov = 'LR';
     if ($mv["clfoco"] <> $ctrl_partner) {
       if ($ctrl_partner > 0) {
-          $pdf->Cell(45, 1);
-          $pdf->Cell(20, 1, '', 'T', 1);
+        $pdf->Cell(45, 1);
+        $pdf->Cell(20, 1, '', 'T', 1);
       } else {
-          $pdf->Ln(1);
+        $pdf->Ln(1);
       }
       $pdf->SetFillColor(hexdec(substr($admin_aziend['colore'], 0, 2)), hexdec(substr($admin_aziend['colore'], 2, 2)), hexdec(substr($admin_aziend['colore'], 4, 2)));
       $border_partner = 1;
@@ -99,15 +97,15 @@ if (sizeof($scdl->Entries) > 0) {
       $scdl->getStatus($paymov);
       $r = $scdl->Status;
       if ($r['sta'] == 1) { // CHIUSA
-          $pdf->SetFillColor(230, 255, 230);
+        $pdf->SetFillColor(230, 255, 230);
       } elseif ($r['sta'] == 2) { // ESPOSTA
-          $pdf->SetFillColor(255, 245, 185);
+        $pdf->SetFillColor(255, 245, 185);
       } elseif ($r['sta'] == 3) { // SCADUTA
-          $pdf->SetFillColor(255, 160, 160);
+        $pdf->SetFillColor(255, 160, 160);
       } elseif ($r['sta'] == 9) { // PAGAMENTO ANTICIPATO
-          $pdf->SetFillColor(190, 190, 255);
+        $pdf->SetFillColor(190, 190, 255);
       } else { // APERTA
-          $pdf->SetFillColor(230, 255, 230);
+        $pdf->SetFillColor(230, 255, 230);
       }
     }
     $descri_doc = $mv["numdoc"] . '/' . $mv['seziva'];
@@ -142,15 +140,14 @@ if (sizeof($scdl->Entries) > 0) {
     $ctrl_paymov = $mv["id_tesdoc_ref"];
   }
   $pdf->SetFillColor(hexdec(substr($admin_aziend['colore'], 0, 2)), hexdec(substr($admin_aziend['colore'], 2, 2)), hexdec(substr($admin_aziend['colore'], 4, 2)));
-  $pdf->SetFont('helvetica', 'BI', 6);
-	$pdf->Cell(45, 4, '', 0, 0, 'C',false);
-  $pdf->Cell(128, 4, '', 'T', 0, 'C',false);
+  $pdf->SetFont('helvetica', 'B', 6);
+  $pdf->Cell(143, 4);
+	$pdf->Cell(30, 4, 'TOTALI', 1, 0, 'C',true);
 	$pdf->Cell(13, 4, 'SALDO', 1, 1, 'C',true);
-	$pdf->Cell(10, 4, gaz_format_number(100 * $tot_avere / ($tot_dare + $tot_avere)) . " %", 'LBT', 0, 'L', false);
-  $pdf->Cell(133, 4, 'TOTALI', 1, 0, 'R', false);
+	$pdf->Cell(143, 4, 'Cash Collection Rate: '.gaz_format_number(100 * $tot_avere / $tot_dare )." %", 'LBT', 0, 'C', false);
   $pdf->Cell(15, 4, gaz_format_number($tot_dare), 1, 0, 'R', false);
   $pdf->Cell(15, 4, gaz_format_number($tot_avere), 1, 0, 'R', false);
-  $pdf->Cell(13, 4, gaz_format_number($saldo), 1, 1, 'C', true);
+  $pdf->Cell(13, 4, gaz_format_number($saldo), 1, 1, 'C', false);
 }
 
 if (isset($_GET["dest"]) && $_GET["dest"]=='E'){ // è stata richiesta una e-mail
@@ -158,13 +155,13 @@ if (isset($_GET["dest"]) && $_GET["dest"]=='E'){ // è stata richiesta una e-mai
   // Costruisco oggetto con tutti i dati del file pdf da allegare
   $content = new StdClass; //PHP Strict standards: Creating default object from empty value
   $content->name = 'Partite_aperte_al_'.intval($_GET["giornfin"]).'_'.intval($_GET["mesfin"]).'_'.intval($_GET["annfin"]).'.pdf';
-  $content->string = $pdf->Output('Partite_aperte_al_'.intval($_GET["giornfin"]).'_'.intval($_GET["mesfin"]).'_'.intval($_GET["annfin"]).'.pdf', $dest);
+  $content->string = $pdf->Output($file_title.'.pdf', $dest);
   $content->encoding = "base64";
   $content->mimeType = "application/pdf";
   $admin_aziend['doc_name']= str_replace('_', ' ', $content->name);
   $gMail = new GAzieMail();
   $gMail->sendMail($admin_aziend,$admin_aziend,$content,$conto);
 } else { // va all'interno del browser
-  $pdf->Output();
+  $pdf->Output($file_title.'.pdf');
 }
 ?>
